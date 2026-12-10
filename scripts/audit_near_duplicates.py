@@ -6,7 +6,7 @@ mismo encuadre, otro recorte, compresion o desenfoque leve, p. ej. una "Bad"
 sintetica generada a partir de una "Good" de test).
 
 Uso:
-    python scripts/audit_near_duplicates.py --data_dir F:/experiments_binary/cls_data_combined --out results/audit
+    python scripts/audit_near_duplicates.py --data_dir E:/experiments_binary/cls_data_grouped --out results/audit
 
 Escribe SOLO conteos y nombres de archivo (sin rutas absolutas ni imagenes):
     results/audit/summary.json
