@@ -103,9 +103,9 @@ Lo probé de punta a punta con un dataset sintético (CPU, 1 época): los 6 mode
 ### Pasos en el PC con Windows
 ```
 pip install torch torchvision timm ultralytics codecarbon scikit-learn pandas
-python stage1_iqa_benchmark.py train --data_dir F:/experiments_binary/cls_data_combined --out_dir F:/stage1_runs --smoke
-python stage1_iqa_benchmark.py train --data_dir F:/experiments_binary/cls_data_combined --out_dir F:/stage1_runs
-python stage1_iqa_benchmark.py aggregate --out_dir F:/stage1_runs
+python stage1_iqa_benchmark.py train --data_dir E:/experiments_binary/cls_data_grouped --out_dir E:/stage1_runs --smoke
+python stage1_iqa_benchmark.py train --data_dir E:/experiments_binary/cls_data_grouped --out_dir E:/stage1_runs
+python stage1_iqa_benchmark.py aggregate --out_dir E:/stage1_runs
 ```
 (Si tienes una forma de distinguir las fotos de celular por el nombre o la carpeta, añade `--phone_pattern "…"`.)
 

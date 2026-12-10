@@ -35,3 +35,8 @@ __pycache__/
 venv/
 .ipynb_checkpoints/
 .DS_Store
+
+# ---- manifiestos (nombres de archivo de imagenes restringidas) ----
+manifiesto*.csv
+cambios_*.csv
+duplicados*.csv

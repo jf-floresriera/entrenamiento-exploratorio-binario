@@ -1,11 +1,12 @@
 # Corrida nocturna de la Etapa 1 (Windows PowerShell).
 # Uso:
 #   .\scripts\run_overnight.ps1 -Smoke
-#   .\scripts\run_overnight.ps1 -PhonePattern "(?i)whatsapp|img_"
+#   .\scripts\run_overnight.ps1 -OutDir E:/stage1_runs
 # Antes: en Configuracion > Energia, pon "Suspender: Nunca" para que el PC no se duerma.
 param(
-    [string]$DataDir = "F:/experiments_binary/cls_data_combined",
-    [string]$OutDir = "F:/stage1_runs",
+    [string]$DataDir = "E:/experiments_binary/cls_data_grouped",
+    [string]$OutDir = "E:/stage1_runs",
+    [string]$Manifest = "E:/experiments_binary/cls_data_grouped/manifiesto_grouped.csv",
     [string]$PhonePattern = "",
     [switch]$Smoke
 )
@@ -18,6 +19,7 @@ New-Item -ItemType Directory -Force -Path $OutDir, "results" | Out-Null
 $log = Join-Path $OutDir "overnight_$stamp.log"
 
 $pyArgs = @("stage1_iqa_benchmark.py", "train", "--data_dir", $DataDir, "--out_dir", $OutDir)
+if ($Manifest -and (Test-Path $Manifest)) { $pyArgs += @("--manifest", $Manifest) }
 if ($PhonePattern) { $pyArgs += @("--phone_pattern", $PhonePattern) }
 if ($Smoke) { $pyArgs += "--smoke" }
 

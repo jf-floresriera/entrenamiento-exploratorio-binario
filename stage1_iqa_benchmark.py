@@ -16,16 +16,17 @@ Estructura esperada del dataset (ImageFolder / Ultralytics-cls):
 
 Uso (Windows, desde la carpeta del script):
     # 1) prueba rapida (1 epoca, 1 semilla, pocos lotes) para verificar que todo corre
-    python stage1_iqa_benchmark.py train --data_dir F:/experiments_binary/cls_data_combined --out_dir F:/stage1_runs --smoke
+    python stage1_iqa_benchmark.py train --data_dir E:/experiments_binary/cls_data_grouped --out_dir E:/stage1_runs --smoke
 
     # 2) corrida completa (6 modelos x 3 semillas)
-    python stage1_iqa_benchmark.py train --data_dir F:/experiments_binary/cls_data_combined --out_dir F:/stage1_runs
+    python stage1_iqa_benchmark.py train --data_dir E:/experiments_binary/cls_data_grouped --out_dir E:/stage1_runs
 
     # 3) tablas finales (Tabla 1 = media +- DE, Tabla S2 = por corrida)
-    python stage1_iqa_benchmark.py aggregate --out_dir F:/stage1_runs
+    python stage1_iqa_benchmark.py aggregate --out_dir E:/stage1_runs
 
-Opcional: --phone_pattern "regex" para reportar tambien metricas separadas
-de las imagenes de celular (p. ej. --phone_pattern "(?i)phone|whatsapp|img_").
+Recomendado: --manifest <manifiesto.csv> para reportar metricas por fuente
+(robot / celular) y del robot por ano (2024 manual / 2025 autonomo), con IC 95 %
+por bootstrap. Alternativa sin manifiesto: --phone_pattern "^phone_".
 Si una corrida ya termino (existe su metrics.json) se salta; asi puedes
 interrumpir y reanudar.
 """
@@ -271,6 +272,46 @@ def metrics_from(y, p, prob_bad):
                 cm=cm.tolist())  # filas = verdadero [Bad, Good]; columnas = predicho
 
 
+def subgroup_masks(df, a):
+    """Subgrupos de test: por fuente (manifiesto) y robot por ano (2024 manual / 2025 autonomo)."""
+    masks = {}
+    names = df["image_path"].map(lambda x: Path(x).name)
+    if a.manifest and Path(a.manifest).exists():
+        man = pd.read_csv(a.manifest).drop_duplicates("archivo").set_index("archivo")
+        fuente = names.map(man["fuente"])
+        masks["phone"] = (fuente == "phone").values
+        masks["robot"] = (fuente == "solinftec").values
+    elif a.phone_pattern:
+        is_phone = df["image_path"].str.contains(a.phone_pattern, regex=True).values
+        masks["phone"], masks["robot"] = is_phone, ~is_phone
+    if "robot" in masks:
+        y2025 = names.str.contains(r"(^|_)2025-\d{2}-\d{2}_\d{2}-", regex=True).values
+        masks["robot2024"] = masks["robot"] & ~y2025
+        masks["robot2025"] = masks["robot"] & y2025
+    return masks
+
+
+def bootstrap_ci(df, masks, n_boot=1000, seed=0):
+    """IC 95 % por bootstrap de accuracy y F1 macro (global y por subgrupo)."""
+    from sklearn.metrics import f1_score
+    rng = np.random.default_rng(seed)
+    y_all = df["true"].map(CLASSES.index).values
+    p_all = df["pred"].map(CLASSES.index).values
+    res = {}
+    for tag, m in [("global", np.ones(len(df), bool))] + list(masks.items()):
+        y, p = y_all[m], p_all[m]
+        if len(y) < 2:
+            continue
+        acc, f1 = [], []
+        for _ in range(n_boot):
+            i = rng.integers(0, len(y), len(y))
+            acc.append((y[i] == p[i]).mean())
+            f1.append(f1_score(y[i], p[i], average="macro", labels=[0, 1], zero_division=0))
+        res[tag] = dict(n=int(len(y)), acc_ci=[float(np.percentile(acc, 2.5)), float(np.percentile(acc, 97.5))],
+                        f1_ci=[float(np.percentile(f1, 2.5)), float(np.percentile(f1, 97.5))])
+    return res
+
+
 def evaluate(name, a, run_dir: Path, split="test"):
     pred = load_predictor(name, run_dir)
     ds = datasets.ImageFolder(Path(a.data_dir) / split)
@@ -295,13 +336,13 @@ def evaluate(name, a, run_dir: Path, split="test"):
     out = metrics_from(y, p, df["prob_Bad"].values)
     out["sec_per_image_mean"] = float(np.mean(times[1:] if len(times) > 1 else times))
     out["sec_per_image_sd"] = float(np.std(times[1:] if len(times) > 1 else times))
-    if a.phone_pattern:
-        is_phone = df["image_path"].str.contains(a.phone_pattern, regex=True)
-        for tag, mask in (("phone", is_phone), ("robot", ~is_phone)):
-            if mask.sum():
-                sub = df[mask]
-                out[tag] = metrics_from([CLASSES.index(v) for v in sub["true"]],
-                                        [CLASSES.index(v) for v in sub["pred"]], sub["prob_Bad"].values)
+    for tag, mask in subgroup_masks(df, a).items():
+        if mask.sum():
+            sub = df[mask]
+            out[tag] = metrics_from([CLASSES.index(v) for v in sub["true"]],
+                                    [CLASSES.index(v) for v in sub["pred"]], sub["prob_Bad"].values)
+    if split == "test":
+        out["ci95"] = bootstrap_ci(df, subgroup_masks(df, a))
     return out
 
 
@@ -359,7 +400,7 @@ def cmd_aggregate(a):
                    co2_g_per_epoch=r["co2_g_per_epoch"], train_minutes=r["train_minutes"],
                    test_n=r["test"]["n"], test_cm=json.dumps(r["test"]["cm"]))
         row.update({f"test_{k}": r["test"][k] for k in keys})
-        for tag in ("phone", "robot"):
+        for tag in ("phone", "robot", "robot2024", "robot2025"):
             if tag in r["test"]:
                 row[f"{tag}_n"] = r["test"][tag]["n"]
                 row[f"{tag}_accuracy"] = r["test"][tag]["accuracy"]
@@ -408,7 +449,9 @@ def main():
     t.add_argument("--batch", type=int, default=32)
     t.add_argument("--lr", type=float, default=1e-4)
     t.add_argument("--workers", type=int, default=4)
-    t.add_argument("--phone_pattern", default=None, help="regex sobre la ruta para separar imagenes de celular")
+    t.add_argument("--manifest", default=None,
+                   help="manifiesto CSV (columnas archivo, fuente) para metricas por fuente y por ano del robot")
+    t.add_argument("--phone_pattern", default=None, help="alternativa al manifiesto: regex sobre la ruta")
     t.add_argument("--smoke", action="store_true", help="prueba rapida: 1 epoca, 1 semilla, pocos lotes")
     g = sub.add_parser("aggregate")
     g.add_argument("--out_dir", required=True)
