@@ -1,0 +1,37 @@
+# ---- DATOS CONFIDENCIALES: nunca a git ----
+data/
+datasets/
+cls_data*/
+*.jpg
+*.jpeg
+*.JPG
+*.JPEG
+*.png
+*.PNG
+*.tif
+*.tiff
+*.bmp
+*.webp
+*.heic
+*.zip
+*.cache
+
+# ---- pesos y salidas crudas ----
+*.pt
+*.pth
+*.onnx
+*.joblib
+stage1_runs/
+runs/
+yolo/
+per_image_*.csv
+emissions.csv
+*.log
+
+# ---- entorno ----
+__pycache__/
+*.pyc
+.venv/
+venv/
+.ipynb_checkpoints/
+.DS_Store
