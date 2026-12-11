@@ -40,3 +40,10 @@ venv/
 manifiesto*.csv
 cambios_*.csv
 duplicados*.csv
+
+# ---- auditoria con nombres de imagen (solo local) ----
+results/audit/cross_split_pairs.csv
+# ---- checkpoints temporales y configuracion propia de cada PC ----
+*.tmp
+resume.pt
+scripts/config_local.cmd

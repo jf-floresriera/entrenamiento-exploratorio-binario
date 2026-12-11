@@ -8,6 +8,7 @@ param(
     [string]$OutDir = "E:/stage1_runs",
     [string]$Manifest = "E:/experiments_binary/cls_data_grouped/manifiesto_grouped.csv",
     [string]$PhonePattern = "",
+    [string[]]$BatchOverride = @(),
     [switch]$Smoke
 )
 $ErrorActionPreference = "Continue"
@@ -22,6 +23,7 @@ $pyArgs = @("stage1_iqa_benchmark.py", "train", "--data_dir", $DataDir, "--out_d
 if ($Manifest -and (Test-Path $Manifest)) { $pyArgs += @("--manifest", $Manifest) }
 if ($PhonePattern) { $pyArgs += @("--phone_pattern", $PhonePattern) }
 if ($Smoke) { $pyArgs += "--smoke" }
+if ($BatchOverride.Count -gt 0) { $pyArgs += "--batch_override"; $pyArgs += $BatchOverride }
 
 "[$(Get-Date)] inicio: python $($pyArgs -join ' ')" | Tee-Object -FilePath $log -Append
 python @pyArgs 2>&1 | Tee-Object -FilePath $log -Append
