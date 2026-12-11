@@ -32,8 +32,28 @@ python scripts/make_grouped_split.py --src E:/experiments_binary/cls_data_combin
 python scripts/audit_near_duplicates.py --data_dir E:/experiments_binary/cls_data_grouped --out results/audit
 python scripts/resolucion_por_clase.py --data_dir E:/experiments_binary/cls_data_grouped
 .\scripts\run_overnight.ps1 -Smoke
-.\scripts\run_overnight.ps1
+scripts\iniciar_entrenamiento.cmd      # corrida principal tolerante a fallos (ver abajo)
 ```
+
+## Corrida principal tolerante a fallos
+
+`scripts\iniciar_entrenamiento.cmd` abre dos ventanas: la del supervisor (no cerrar) y una de
+avance (se puede cerrar). `scripts\supervisor.py`:
+
+- lanza cada modelo × semilla en un subproceso propio y reintenta hasta 3 veces si falla;
+- las CNN reanudan desde la última época (`resume.pt` guarda pesos, optimizador, scheduler y
+  estados de los generadores aleatorios), sumando tiempo y energía de todos los tramos; los YOLO
+  se repiten desde cero (tardan minutos);
+- si falta memoria de GPU baja ese modelo a batch 16 y lo anota en `results/BITACORA.md`;
+- tiene candado de instancia única (lanzarlo dos veces no hace daño) y mantiene el PC despierto;
+- espera a que el disco `E:` y la GPU estén disponibles;
+- deja `E:\stage1_runs\ESTADO.txt`, logs por corrida en `E:\stage1_runs\logs\` y una copia del
+  código y del `pip freeze` usados.
+
+Una copia del `.cmd` está en la carpeta Inicio de Windows: **si el PC se reinicia, al iniciar
+sesión el entrenamiento continúa solo**. Al completar las 18 corridas se agregan las tablas, se
+copian a `results/` y se quita ese arranque automático. Si el PC se apaga, basta con encenderlo,
+iniciar sesión (o hacer doble clic en el `.cmd`).
 
 Para dejarlo a un agente de programación en el PC con Windows: clona el repositorio
 y pídele *"Sigue AGENTS.md"*.

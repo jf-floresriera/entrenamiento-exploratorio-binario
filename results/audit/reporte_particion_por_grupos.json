@@ -1,0 +1,128 @@
+{
+  "bin_minutes": 10,
+  "semilla_elegida": 146,
+  "grupos_robot": 226,
+  "conteos": [
+    {
+      "split_nuevo": "test",
+      "fuente": "phone",
+      "Bad": 25,
+      "Good": 25
+    },
+    {
+      "split_nuevo": "test",
+      "fuente": "solinftec",
+      "Bad": 534,
+      "Good": 534
+    },
+    {
+      "split_nuevo": "train",
+      "fuente": "phone",
+      "Bad": 419,
+      "Good": 419
+    },
+    {
+      "split_nuevo": "train",
+      "fuente": "solinftec",
+      "Bad": 2647,
+      "Good": 2647
+    },
+    {
+      "split_nuevo": "val",
+      "fuente": "phone",
+      "Bad": 25,
+      "Good": 25
+    },
+    {
+      "split_nuevo": "val",
+      "fuente": "solinftec",
+      "Bad": 546,
+      "Good": 546
+    }
+  ],
+  "totales": {
+    "train": 6132,
+    "val": 1142,
+    "test": 1118
+  },
+  "excluidas_por_balance": 424,
+  "fuga_robot_antes": {
+    "val": {
+      "<= 2 s": 69.6,
+      "<= 10 s": 89.2,
+      "<= 60 s": 97.6,
+      "<= 300 s": 99.7
+    },
+    "test": {
+      "<= 2 s": 67.6,
+      "<= 10 s": 88.3,
+      "<= 60 s": 98.2,
+      "<= 300 s": 99.8
+    }
+  },
+  "fuga_robot_despues": {
+    "val": {
+      "<= 2 s": 0.1,
+      "<= 10 s": 0.6,
+      "<= 60 s": 9.5,
+      "<= 300 s": 59.7
+    },
+    "test": {
+      "<= 2 s": 0.1,
+      "<= 10 s": 0.8,
+      "<= 60 s": 8.9,
+      "<= 300 s": 57.1
+    }
+  },
+  "clase_por_fecha_robot": {
+    "2024-07-08": {
+      "Bad": 223,
+      "Good": 427
+    },
+    "2024-07-17": {
+      "Bad": 75,
+      "Good": 71
+    },
+    "2024-07-23": {
+      "Bad": 27,
+      "Good": 392
+    },
+    "2024-08-03": {
+      "Bad": 162,
+      "Good": 381
+    },
+    "2024-08-07": {
+      "Bad": 801,
+      "Good": 175
+    },
+    "2024-08-14": {
+      "Bad": 88,
+      "Good": 90
+    },
+    "2024-08-20": {
+      "Bad": 522,
+      "Good": 494
+    },
+    "2025-07-10": {
+      "Bad": 1042,
+      "Good": 0
+    },
+    "2025-07-11": {
+      "Bad": 993,
+      "Good": 0
+    },
+    "2025-07-14": {
+      "Bad": 6,
+      "Good": 0
+    },
+    "2025-07-22": {
+      "Bad": 0,
+      "Good": 1909
+    }
+  },
+  "porcentajes": {
+    "train": 73.1,
+    "val": 13.6,
+    "test": 13.3
+  }
+}
