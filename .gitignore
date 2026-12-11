@@ -47,3 +47,6 @@ results/audit/cross_split_pairs.csv
 *.tmp
 resume.pt
 scripts/config_local.cmd
+
+# ---- figuras de resultados (graficas, no fotos): si van a git ----
+!results/figuras/*.png
