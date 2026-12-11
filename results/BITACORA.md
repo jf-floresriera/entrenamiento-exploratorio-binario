@@ -47,3 +47,4 @@
   `metrics.json` se escribe de forma atómica; YOLO incompleto se repite desde cero con la misma semilla.
 - Pesos ImageNet descargados a `E:\envs\cache\torch` para no depender de internet tras un reinicio.
 - 2026-12-11 08:21:06 — Supervisor iniciado: 3/18 corridas terminadas.
+- 2026-12-11 08:29:00 — Supervisor iniciado: 3/18 corridas terminadas.
