@@ -1,0 +1,22 @@
+Avance Etapa 1 — actualizado 2026-12-11 08:21:12
+Terminadas: 3/18   (en curso: xception_seed42)
+Ultima linea: Nombres de archivo repetidos entre particiones: {'train&val': 0, 'train&test': 0, 'val&test': 0}
+
+  resnet50_seed42          terminada   
+  densenet201_seed42       terminada   
+  inceptionv3_seed42       terminada   
+  xception_seed42          en curso      intentos 1
+  yolov8n_cls_seed42       pendiente   
+  yolo11n_cls_seed42       pendiente   
+  resnet50_seed123         pendiente   
+  densenet201_seed123      pendiente   
+  inceptionv3_seed123      pendiente   
+  xception_seed123         pendiente   
+  yolov8n_cls_seed123      pendiente   
+  yolo11n_cls_seed123      pendiente   
+  resnet50_seed2026        pendiente   
+  densenet201_seed2026     pendiente   
+  inceptionv3_seed2026     pendiente   
+  xception_seed2026        pendiente   
+  yolov8n_cls_seed2026     pendiente   
+  yolo11n_cls_seed2026     pendiente   
