@@ -515,6 +515,21 @@ def cmd_aggregate(a):
     print(f"\nArchivos escritos en {out}: TableS2_per_run.csv, Table1_mean_SD.csv, "
           f"Table1_for_manuscript.csv, Figure2_confusion_matrices_by_seed.json")
 
+    # Figura 2 (estilo del manuscrito): alta resolucion en <out>/figuras y, para la corrida
+    # principal, PNG+PDF en results/figuras del repositorio (se suben a GitHub).
+    import subprocess, sys
+    fig_script = Path(__file__).resolve().parent / "scripts" / "figura2_stage1.py"
+    main_out = Path(os.environ.get("STAGE1_OUT_DIR", "E:/stage1_runs")).resolve()
+    targets = [(out / "figuras", ["png", "tiff", "pdf", "svg"])]
+    if out.resolve() == main_out:
+        targets.append((Path(__file__).resolve().parent / "results" / "figuras", ["png", "pdf"]))
+    for dest, fmts in targets:
+        for seed in ("42", "all"):
+            r = subprocess.run([sys.executable, str(fig_script), "--runs", str(out), "--seed", seed,
+                                "--out", str(dest), "--formats", *fmts], capture_output=True, text=True)
+            if r.returncode != 0:
+                print(f"[aviso] figura {seed}: {r.stderr[-300:]}")
+
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
