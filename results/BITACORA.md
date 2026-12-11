@@ -48,3 +48,4 @@
 - Pesos ImageNet descargados a `E:\envs\cache\torch` para no depender de internet tras un reinicio.
 - 2026-12-11 08:21:06 — Supervisor iniciado: 3/18 corridas terminadas.
 - 2026-12-11 08:29:00 — Supervisor iniciado: 3/18 corridas terminadas.
+- 2026-12-11 18:34:36 — Corrida principal completa (18/18). Tablas en results/.
