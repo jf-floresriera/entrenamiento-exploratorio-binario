@@ -1,5 +1,5 @@
-Avance Etapa 1 — actualizado 2026-12-11 16:27:31
-Terminadas: 15/18
+Avance Etapa 1 — actualizado 2026-12-11 17:00:40
+Terminadas: 16/18
 Ultima linea: 
 
   resnet50_seed42          terminada   
@@ -17,6 +17,6 @@ Ultima linea:
   resnet50_seed2026        terminada     48 min  intentos 1
   densenet201_seed2026     terminada     19 min  intentos 1
   inceptionv3_seed2026     terminada     42 min  intentos 1
-  xception_seed2026        pendiente   
+  xception_seed2026        terminada     31 min  intentos 1
   yolov8n_cls_seed2026     pendiente   
   yolo11n_cls_seed2026     pendiente   
