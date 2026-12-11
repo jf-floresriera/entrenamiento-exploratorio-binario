@@ -2,3 +2,4 @@ model,precision_macro,accuracy,recall_macro,f1_macro,energy_kWh,CO2_g_per_epoch,
 resnet50,0.949 ± nan,0.949 ± nan,0.949 ± nan,0.949 ± nan,0.034,1.27,32.7
 densenet201,0.957 ± nan,0.956 ± nan,0.956 ± nan,0.956 ± nan,0.054,1.44,60.3
 inceptionv3,0.950 ± nan,0.949 ± nan,0.949 ± nan,0.949 ± nan,0.037,1.39,41.8
+xception,0.956 ± nan,0.955 ± nan,0.955 ± nan,0.955 ± nan,0.120,2.81,37.2
