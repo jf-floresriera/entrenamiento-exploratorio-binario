@@ -64,9 +64,10 @@ Contexto que debes leer antes de empezar:
    Si aparecen pares casi idénticos entre particiones o una ALERTA de resolución, **no borres
    nada**: anótalo en la bitácora y continúa. En `RESUMEN.md` explica el posible atajo.
 4. **Prueba corta**: `.\scripts\run_overnight.ps1 -Smoke`. Debe terminar sin errores para los 6 modelos.
-5. **Corrida principal**: `.\scripts\run_overnight.ps1` (por defecto usa `cls_data_grouped` y su
-   manifiesto). Son unas 13–15 h en una NVIDIA T1000. Si se corta, relánzala: salta las corridas
-   que ya tienen `metrics.json`.
+5. **Corrida principal**: `scripts\iniciar_entrenamiento.cmd` (supervisor tolerante a fallos; ver
+   README). Lánzalo con `explorer.exe` o desde el Explorador para que no dependa de la sesión del
+   agente. Nunca lances una segunda corrida a mano sobre la misma carpeta de salida. Si se corta,
+   relánzalo: salta lo terminado y reanuda lo incompleto. Avance en `E:\stage1_runs\ESTADO.txt`.
 6. **Comparación opcional** (solo si sobra tiempo, semilla 42): la misma corrida sobre la partición
    con fuga, para cuantificar cuánto infla la exactitud.
    ```

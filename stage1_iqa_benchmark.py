@@ -88,7 +88,7 @@ class Carbon:
             from codecarbon import EmissionsTracker
             self.tracker = EmissionsTracker(project_name=name, output_dir=str(out_dir),
                                             output_file="emissions.csv", log_level="error",
-                                            save_to_file=True)
+                                            save_to_file=True, allow_multiple_runs=True)
         except Exception as e:  # codecarbon no instalado o sin permisos
             print(f"  [aviso] CodeCarbon desactivado: {e}")
 
@@ -96,6 +96,17 @@ class Carbon:
         if self.tracker:
             self.tracker.start()
         return self
+
+    def snapshot(self):
+        """(kWh, kg CO2) medidos hasta ahora en este tramo; se guarda en resume.pt en cada epoca
+        para que, si el proceso se corta, la energia del tramo anterior no se pierda."""
+        if not self.tracker:
+            return 0.0, 0.0
+        try:
+            d = self.tracker._prepare_emissions_data()
+            return float(d.energy_consumed), float(d.emissions)
+        except Exception:
+            return 0.0, 0.0
 
     def __exit__(self, *a):
         self.kg = None
@@ -173,8 +184,24 @@ def run_epoch(model, loader, crit, opt, dev, train: bool, is_inception: bool, ma
     return tot_loss / max(n, 1), correct / max(n, 1)
 
 
-def train_torch(name, seed, a, run_dir: Path):
+def _atomic_save(obj, path: Path):
+    """Escribe a un temporal y lo renombra: un corte de luz no deja el archivo a medias."""
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    torch.save(obj, tmp)
+    os.replace(tmp, path)
+
+
+def _atomic_json(obj, path: Path):
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(obj, f, indent=2, default=float)
+    os.replace(tmp, path)
+
+
+def train_torch(name, seed, a, run_dir: Path, cc=None):
     dev = device()
+    t_seg = time.time()
+    prior = dict(kwh=0.0, kg=0.0, sec=0.0, segments=0)   # energia/tiempo de tramos anteriores al corte
     set_seed(seed)
     model, cfg = build_torch_model(name, pretrained=True)
     model.to(dev)
@@ -190,7 +217,26 @@ def train_torch(name, seed, a, run_dir: Path):
     sched = torch.optim.lr_scheduler.ReduceLROnPlateau(opt, mode="max", factor=0.5, patience=1)
     mb = 3 if a.smoke else None
     best, best_ep, wait, hist = -1.0, 0, 0, []
-    for ep in range(1, a.epochs + 1):
+    start_ep = 1
+    ck = run_dir / "resume.pt"
+    if ck.exists() and not a.smoke:            # reanudar tras corte de luz / reinicio / caida
+        # map_location="cpu": los estados de RNG deben quedar como ByteTensor en CPU;
+        # load_state_dict copia pesos y optimizador al dispositivo del modelo.
+        st = torch.load(ck, map_location="cpu", weights_only=False)
+        model.load_state_dict(st["model"]); opt.load_state_dict(st["opt"]); sched.load_state_dict(st["sched"])
+        best, best_ep, wait, hist = st["best"], st["best_ep"], st["wait"], st["hist"]
+        start_ep = st["ep"] + 1
+        g.set_state(st["g"]); torch.set_rng_state(st["torch_rng"]); np.random.set_state(st["np_rng"])
+        random.setstate(st["py_rng"])
+        if torch.cuda.is_available() and st.get("cuda_rng") is not None:
+            torch.cuda.set_rng_state_all(st["cuda_rng"])
+        prior = st.get("prior", prior)
+        prior["segments"] = prior.get("segments", 0) + 1
+        print(f"  [reanudado] {run_dir.name} desde la epoca {start_ep} (mejor val {best:.4f} en ep {best_ep}); "
+              f"tramos previos: {prior['segments']}, {prior['sec']/60:.1f} min, {prior['kwh']:.4f} kWh")
+        if wait >= a.patience:
+            start_ep = a.epochs + 1
+    for ep in range(start_ep, a.epochs + 1):
         t0 = time.time()
         trl, tra = run_epoch(model, tl, crit, opt, dev, True, name == "inceptionv3", mb)
         vll, vla = run_epoch(model, vl, crit, None, dev, False, name == "inceptionv3", mb)
@@ -200,17 +246,33 @@ def train_torch(name, seed, a, run_dir: Path):
         print(f"  ep {ep:02d} train_loss {trl:.4f} acc {tra:.4f} | val_loss {vll:.4f} acc {vla:.4f}")
         if vla > best:                         # criterio unico para los 6 modelos: max val accuracy
             best, best_ep, wait = vla, ep, 0
-            torch.save(model.state_dict(), run_dir / "best.pt")
+            _atomic_save(model.state_dict(), run_dir / "best.pt")
         else:
             wait += 1
-            if wait >= a.patience:
-                break
+        if not a.smoke:
+            kwh, kg = cc.snapshot() if cc else (0.0, 0.0)
+            acc = dict(kwh=prior["kwh"] + kwh, kg=prior["kg"] + kg, sec=prior["sec"] + time.time() - t_seg,
+                       segments=prior.get("segments", 0))
+            _atomic_save(dict(model=model.state_dict(), opt=opt.state_dict(), sched=sched.state_dict(), ep=ep,
+                              best=best, best_ep=best_ep, wait=wait, hist=hist, g=g.get_state(),
+                              torch_rng=torch.get_rng_state(), np_rng=np.random.get_state(),
+                              py_rng=random.getstate(), prior=acc,
+                              cuda_rng=torch.cuda.get_rng_state_all() if torch.cuda.is_available() else None), ck)
+        if wait >= a.patience:
+            break
     pd.DataFrame(hist).to_csv(run_dir / "history.csv", index=False)
-    return dict(best_epoch=best_ep, best_val_acc=best, epochs_run=len(hist))
+    return dict(best_epoch=best_ep, best_val_acc=best, epochs_run=len(hist), _prior=prior)
 
 
-def train_yolo(name, seed, a, run_dir: Path):
+def train_yolo(name, seed, a, run_dir: Path, cc=None):
     from ultralytics import YOLO
+    import shutil
+    ydir = run_dir / "yolo"
+    if ydir.exists():
+        # Los YOLO-cls tardan pocos minutos: si un corte deja la corrida a medias se repite
+        # desde cero (misma semilla). Asi energia, tiempo y pesos son de UNA corrida limpia.
+        print(f"  [reinicio limpio] {run_dir.name}: se borra la corrida YOLO incompleta")
+        shutil.rmtree(ydir, ignore_errors=True)
     model = YOLO(YOLO_MODELS[name])
     model.train(data=str(a.data_dir), epochs=a.epochs, patience=a.patience, batch=a.batch,
                 imgsz=224, optimizer="AdamW", lr0=a.lr, cos_lr=False, warmup_epochs=0,
@@ -220,6 +282,10 @@ def train_yolo(name, seed, a, run_dir: Path):
                 fliplr=0.5, degrees=10.0, scale=0.0, translate=0.0, mosaic=0.0, mixup=0.0,
                 project=str(run_dir), name="yolo", exist_ok=True, verbose=False,
                 fraction=0.02 if a.smoke else 1.0, plots=False)
+    return _yolo_info(run_dir)
+
+
+def _yolo_info(run_dir: Path):
     res = pd.read_csv(run_dir / "yolo" / "results.csv")
     res.columns = [c.strip() for c in res.columns]
     hist = pd.DataFrame(dict(epoch=res["epoch"], train_loss=res["train/loss"], train_acc=np.nan,
@@ -285,7 +351,7 @@ def subgroup_masks(df, a):
         is_phone = df["image_path"].str.contains(a.phone_pattern, regex=True).values
         masks["phone"], masks["robot"] = is_phone, ~is_phone
     if "robot" in masks:
-        y2025 = names.str.contains(r"(^|_)2025-\d{2}-\d{2}_\d{2}-", regex=True).values
+        y2025 = names.str.contains(r"(?:^|_)2025-\d{2}-\d{2}_\d{2}-", regex=True).values
         masks["robot2024"] = masks["robot"] & ~y2025
         masks["robot2025"] = masks["robot"] & y2025
     return masks
@@ -361,26 +427,40 @@ def cmd_train(a):
     print("Nombres de archivo repetidos entre particiones:", leak)
     counts = {s: {c: len(list((Path(a.data_dir) / s / c).glob("*"))) for c in CLASSES} for s in ("train", "val", "test")}
     print("Imagenes por particion:", counts)
-    json.dump(dict(leak_by_filename=leak, counts=counts, args=vars(a)), open(out / "dataset_audit.json", "w"), indent=2)
+    _atomic_json(dict(leak_by_filename=leak, counts=counts, args=vars(a)), out / "dataset_audit.json")
 
+    overrides = dict(o.split("=") for o in (a.batch_override or []))
+    base_batch = a.batch
     for seed in seeds:
         for name in a.models:
+            a.batch = int(overrides.get(name, base_batch))
             run_dir = out / f"{name}_seed{seed}"
             if (run_dir / "metrics.json").exists() and not a.smoke:
                 print(f"[saltado] {run_dir.name} ya existe")
                 continue
             run_dir.mkdir(parents=True, exist_ok=True)
-            print(f"\n=== {name} | semilla {seed} ===")
+            if not a.smoke and name in TORCH_MODELS and (run_dir / "resume.pt").exists():
+                (run_dir / "RESUMED").write_text("reanudada desde resume.pt; energia y tiempo suman todos los tramos "
+                                                 "(la energia del ultimo tramo antes de cada corte puede faltar)")
+            print(f"\n=== {name} | semilla {seed} | batch {a.batch} ===", flush=True)
             with Carbon(run_dir, f"{name}_seed{seed}") as cc:
                 t0 = time.time()
-                info = train_torch(name, seed, a, run_dir) if name in TORCH_MODELS else train_yolo(name, seed, a, run_dir)
-                info["train_minutes"] = (time.time() - t0) / 60
-            info["energy_kwh"] = cc.kwh
-            info["co2_kg"] = cc.kg
-            info["co2_g_per_epoch"] = (cc.kg * 1000 / info["epochs_run"]) if cc.kg else None
+                info = (train_torch(name, seed, a, run_dir, cc) if name in TORCH_MODELS
+                        else train_yolo(name, seed, a, run_dir, cc))
+                seg_minutes = (time.time() - t0) / 60
+            prior = info.pop("_prior", dict(kwh=0.0, kg=0.0, sec=0.0, segments=0))
+            info["train_minutes"] = seg_minutes + prior["sec"] / 60
+            info["batch"] = a.batch
+            info["resumed"] = (run_dir / "RESUMED").exists()
+            info["resume_segments"] = prior.get("segments", 0)
+            info["energy_kwh"] = (cc.kwh + prior["kwh"]) if cc.kwh is not None else None
+            info["co2_kg"] = (cc.kg + prior["kg"]) if cc.kg is not None else None
+            info["co2_g_per_epoch"] = (info["co2_kg"] * 1000 / info["epochs_run"]) if info["co2_kg"] else None
             res = dict(model=name, seed=seed, **info,
                        val=evaluate(name, a, run_dir, "val"), test=evaluate(name, a, run_dir, "test"))
-            json.dump(res, open(run_dir / "metrics.json", "w"), indent=2, default=float)
+            _atomic_json(res, run_dir / "metrics.json")   # su existencia marca la corrida como terminada
+            if (run_dir / "resume.pt").exists():
+                (run_dir / "resume.pt").unlink()
             t = res["test"]
             print(f"  TEST acc {t['accuracy']:.4f} F1 {t['f1_macro']:.4f} CM {t['cm']} | "
                   f"{info['energy_kwh']} kWh | {t['sec_per_image_mean']*1000:.1f} ms/img")
@@ -448,6 +528,7 @@ def main():
     t.add_argument("--patience", type=int, default=3)
     t.add_argument("--batch", type=int, default=32)
     t.add_argument("--lr", type=float, default=1e-4)
+    t.add_argument("--batch_override", nargs="*", default=[], help="batch por modelo, p. ej. xception=16")
     t.add_argument("--workers", type=int, default=4)
     t.add_argument("--manifest", default=None,
                    help="manifiesto CSV (columnas archivo, fuente) para metricas por fuente y por ano del robot")

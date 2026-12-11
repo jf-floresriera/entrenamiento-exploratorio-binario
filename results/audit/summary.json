@@ -1,0 +1,15 @@
+{
+  "images": {
+    "train": 6132,
+    "val": 1142,
+    "test": 1118
+  },
+  "exact_duplicate_groups_across_splits": 0,
+  "near_duplicate_pairs_across_splits": 142,
+  "max_hamming": 4,
+  "pairs_by_split_combo": {
+    "train&val": 62,
+    "test&train": 56,
+    "test&val": 24
+  }
+}
