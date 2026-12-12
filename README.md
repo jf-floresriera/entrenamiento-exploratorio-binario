@@ -9,6 +9,13 @@ semillas (42, 123, 2026), con el mismo preprocesamiento en entrenamiento y evalu
 celulares) se quedan en el PC de entrenamiento; `.gitignore` bloquea imágenes, pesos y salidas
 por imagen.
 
+## Resultados (11-dic-2026, 18/18 corridas)
+
+- **Resumen completo con referencias APA:** [`results/RESUMEN.md`](results/RESUMEN.md)
+- **Presentación interactiva:** [`results/presentacion/index.html`](results/presentacion/index.html).
+  Descárguela y ábrala en el navegador; se navega con flechas, rueda del ratón o botones, y la tecla F activa la pantalla completa.
+  Se regenera con `python scripts/generar_presentacion.py`.
+
 ## Contenido
 
 | Archivo | Qué hace |
