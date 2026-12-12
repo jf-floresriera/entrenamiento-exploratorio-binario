@@ -62,7 +62,8 @@ h2{font-family:var(--serif);font-weight:700;font-size:54px;line-height:1.08;max-
 .chip{border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.04);color:var(--ink2);border-radius:999px;padding:9px 16px;font-size:16px;cursor:pointer;transition:all .25s;font-family:var(--sans)}
 .chip:hover{border-color:#7c5cff;color:var(--ink);transform:translateY(-2px)}
 .chip.on{background:var(--g-hero);color:#fff;border-color:transparent}
-svg text{font-family:var(--sans);fill:var(--ink)}
+svg text{font-family:var(--sans)}
+svg text:not([fill]){fill:var(--ink)}
 .axis text{fill:var(--ink3);font-size:15px}
 .gridl line{stroke:rgba(255,255,255,.08)}
 /* matrices */
@@ -72,8 +73,8 @@ svg text{font-family:var(--sans);fill:var(--ink)}
 .cm .c:hover{transform:scale(1.05);box-shadow:0 0 0 3px rgba(255,255,255,.5)}
 .cm .c small{font-family:var(--sans);font-size:15px;font-weight:500;opacity:.85;margin-top:4px}
 .ring-t{font-family:var(--serif);font-weight:700}
-.refs{columns:2;column-gap:56px;font-size:16.5px;line-height:1.45;color:var(--ink2)}
-.refs p{break-inside:avoid;margin-bottom:12px;padding-left:28px;text-indent:-28px}
+.refs{columns:2;column-gap:50px;font-size:15px;line-height:1.38;color:var(--ink2)}
+.refs p{break-inside:avoid;margin-bottom:7px;padding-left:28px;text-indent:-28px}
 .refs i{color:var(--ink)}
 /* ilustración */
 .sway{transform-origin:50% 100%;animation:sway 6s ease-in-out infinite}
@@ -122,7 +123,7 @@ svg text{font-family:var(--sans);fill:var(--ink)}
   <div style="position:absolute;left:96px;top:150px;width:800px">
     <p class="kick a" style="--d:0">From Field to Pixel · Etapa 1</p>
     <h1 class="a" style="--d:1">Curación automática de la <span class="grad">calidad de imagen</span></h1>
-    <p class="lead a" style="--d:2">Seis clasificadores Good/Bad reentrenados con un protocolo reproducible y sin fuga.</p>
+    <p class="lead a" style="--d:2">Seis clasificadores Good/Bad reentrenados con un protocolo único y tres semillas.</p>
     <div class="a" style="--d:3;display:flex;gap:46px;margin-top:56px">
       <div><div class="big" style="font-family:var(--serif);font-weight:700;font-size:68px" data-to="18">0</div><div style="color:var(--ink3);font-size:17px;margin-top:8px">corridas</div></div>
       <div><div class="big grad" style="font-family:var(--serif);font-weight:700;font-size:68px" data-to="6">0</div><div style="color:var(--ink3);font-size:17px;margin-top:8px">modelos</div></div>
@@ -151,22 +152,15 @@ svg text{font-family:var(--sans);fill:var(--ink)}
     <div class="card a zm" style="--d:3"><span class="tag">InceptionV3</span><div class="big" style="color:var(--bad)" data-to="0.502" data-dec="3">0</div><div class="cap">«Colapso» causado por un error de evaluación.</div></div>
     <div class="card a zm" style="--d:4"><span class="tag">Xception</span><div class="big" style="color:var(--gold)"><span data-to="97.4" data-dec="1">0</span><span style="font-size:40px"> %</span></div><div class="cap">en test frente a 91,3 % en validación.</div></div>
     <div class="card a zm" style="--d:5;grid-column:span 2;display:flex;align-items:center;gap:40px">
-      <div><div class="big" style="color:var(--bad)"><span data-to="67.6" data-dec="1">0</span><span style="font-size:40px"> %</span></div><div class="cap">del test con un gemelo en train a ≤ 2 s.</div></div>
-      <svg width="420" height="120" viewBox="0 0 420 120"><g fill="none" stroke-width="3">
-        <rect x="10" y="20" width="150" height="80" rx="12" stroke="#3aa0ff"/><text x="85" y="68" text-anchor="middle" font-size="18" stroke="none">train</text>
-        <rect x="260" y="20" width="150" height="80" rx="12" stroke="#ff5a6a"/><text x="335" y="68" text-anchor="middle" font-size="18" stroke="none">test</text>
-        <path d="M165 60 H255" stroke="#ff5a6a" stroke-dasharray="7 7"><animate attributeName="stroke-dashoffset" from="28" to="0" dur="1s" repeatCount="indefinite"/></path></g>
-        <text x="210" y="48" text-anchor="middle" font-size="15" fill="#ff5a6a">fuga</text></svg>
+      <div><div class="big" style="color:var(--yolo)" data-to="2">0</div><div class="cap">checkpoints distintos invertían el orden de los YOLO.</div></div>
+      <svg width="420" height="130" viewBox="0 0 420 130"><g font-size="18">
+        <rect x="10" y="20" width="170" height="44" rx="12" fill="#ff8a3d" opacity=".85"/><text x="95" y="48" text-anchor="middle" font-weight="700">best.pt</text>
+        <rect x="240" y="20" width="170" height="44" rx="12" fill="#ff4f9a" opacity=".85"/><text x="325" y="48" text-anchor="middle" font-weight="700">last.pt</text>
+        <text x="95" y="100" text-anchor="middle" fill="#b9c3dd">YOLO11 &lt; YOLOv8</text><text x="325" y="100" text-anchor="middle" fill="#b9c3dd">YOLO11 &gt; YOLOv8</text>
+        <path d="M185 42 H235" stroke="#fff" stroke-width="3" marker-end="url(#ar)"/></g>
+        <defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#fff"/></marker></defs></svg>
     </div>
   </div>
-</section>
-
-<!-- 3 · Fuga eliminada -->
-<section class="slide" data-k="fuga">
-  <p class="kick a" style="--d:0">Partición por grupos temporales de 10 min</p>
-  <h2 class="a" style="--d:1">La fuga entre particiones bajó de <span style="color:var(--bad)">68 %</span> a <span style="color:var(--good)">0,1 %</span>.</h2>
-  <div id="leak-rings" class="a" style="--d:2;position:absolute;left:96px;right:96px;top:330px;display:flex;justify-content:space-around"></div>
-  <p class="foot a" style="--d:6">Imágenes del robot en validación/test con una imagen de entrenamiento tomada a ≤ 2 s · 226 grupos temporales.</p>
 </section>
 
 <!-- 4 · Dataset -->
@@ -234,6 +228,21 @@ svg text{font-family:var(--sans);fill:var(--ink)}
   <p class="foot a" style="--d:5">Bad → Good: imagen mala que pasaría a la Etapa 2. Good → Bad: imagen buena descartada.</p>
 </section>
 
+<!-- Celular -->
+<section class="slide" data-k="celular">
+  <p class="kick a" style="--d:0">Solo imágenes de celular · suma de 3 semillas · 75 Bad + 75 Good por modelo</p>
+  <h2 class="a" style="--d:1">En celular, 1 de cada 4 imágenes malas pasa como buena.</h2>
+  <div id="phone-grid" class="a" style="--d:2;position:absolute;left:96px;right:96px;top:285px;display:grid;grid-template-columns:repeat(6,1fr);gap:16px"></div>
+  <p class="foot a" style="--d:5">Barras: recall de Bad en celular frente al robot · con 50 imágenes de test por semilla, el IC 95 % es de ±10 puntos.</p>
+</section>
+
+<!-- 18 corridas -->
+<section class="slide" data-k="corridas">
+  <p class="kick a" style="--d:0">Matrices de confusión de las 18 corridas · test n = 1.118</p>
+  <h2 class="a" style="--d:1">Las tres semillas producen matrices casi idénticas.</h2>
+  <svg id="runs-cm" class="a" style="--d:2;position:absolute;left:96px;top:250px" width="1408" height="590" viewBox="0 0 1408 590"></svg>
+</section>
+
 <!-- 11 · Curvas -->
 <section class="slide" data-k="curvas">
   <p class="kick a" style="--d:0">Dinámica de entrenamiento</p>
@@ -265,6 +274,29 @@ svg text{font-family:var(--sans);fill:var(--ink)}
   <svg id="gapchart" class="a" style="--d:2;position:absolute;left:96px;top:300px" width="1408" height="500" viewBox="0 0 1408 500"></svg>
 </section>
 
+<!-- Pruebas -->
+<section class="slide" data-k="pruebas">
+  <p class="kick a" style="--d:0">Pruebas estadísticas pareadas · los 6 modelos ven las mismas 1.118 imágenes</p>
+  <h2 class="a" style="--d:1">Casi ninguna diferencia entre modelos es significativa.</h2>
+  <div id="tests-grid" class="bento" style="top:300px;bottom:230px;grid-template-columns:repeat(5,1fr)"></div>
+  <p class="foot a" style="--d:7">Corrección de Holm para 15 comparaciones · α = 0,05 · McNemar por semilla; el resto sobre la exactitud por imagen promediada en 3 semillas.</p>
+</section>
+
+<!-- Bootstrap pareado -->
+<section class="slide" data-k="bootstrap">
+  <p class="kick a" style="--d:0">Bootstrap pareado · 5.000 réplicas · diferencia de exactitud (puntos)</p>
+  <h2 class="a" style="--d:1">Las CNN superan a los YOLO por ~1 punto, sin significancia tras Holm.</h2>
+  <svg id="forest" class="a" style="--d:2;position:absolute;left:96px;top:270px" width="1408" height="580" viewBox="0 0 1408 580"></svg>
+</section>
+
+<!-- Friedman-Nemenyi y McNemar -->
+<section class="slide" data-k="nemenyi">
+  <p class="kick a" style="--d:0">Friedman + Nemenyi · McNemar</p>
+  <h2 class="a" style="--d:1">Los seis modelos caen dentro de la diferencia crítica.</h2>
+  <div class="a" style="--d:2;position:absolute;left:96px;top:280px;width:760px"><p style="font-family:var(--serif);font-size:24px;font-weight:700;margin-bottom:6px">Rango medio (Nemenyi)</p><svg id="cd" width="760" height="470" viewBox="0 0 760 470"></svg></div>
+  <div class="a" style="--d:3;position:absolute;left:900px;top:280px;width:604px"><p style="font-family:var(--serif);font-size:24px;font-weight:700;margin-bottom:6px">McNemar · semillas con p &lt; 0,05</p><svg id="mcn" width="604" height="500" viewBox="0 0 604 500"></svg></div>
+</section>
+
 <!-- 15 · Energía -->
 <section class="slide" data-k="energia">
   <p class="kick a" style="--d:0">Costo computacional · CodeCarbon</p>
@@ -293,6 +325,14 @@ svg text{font-family:var(--sans);fill:var(--ink)}
   </div>
 </section>
 
+<!-- Figuras para el artículo -->
+<section class="slide" data-k="figuras">
+  <p class="kick a" style="--d:0">Figuras para el artículo · inglés · Times New Roman · listas para descargar</p>
+  <div class="a" style="--d:1;display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:6px"><div class="chips" id="fig-chips"></div>
+    <span style="flex:1"></span><button class="chip" id="dl-svg">⬇ SVG</button><button class="chip" id="dl-png">⬇ PNG 300 dpi</button></div>
+  <div class="a" id="fig-box" style="--d:2;position:absolute;left:96px;right:96px;top:200px;bottom:80px;background:#fff;border-radius:18px;display:flex;align-items:center;justify-content:center;padding:18px;box-shadow:0 30px 70px -30px rgba(0,0,0,.6)"></div>
+</section>
+
 <!-- 17 · Recomendaciones -->
 <section class="slide" data-k="reco">
   <p class="kick a" style="--d:0">Cambios para el manuscrito</p>
@@ -311,17 +351,24 @@ svg text{font-family:var(--sans);fill:var(--ink)}
   <div class="refs a" style="--d:1;margin-top:20px">
     <p>Chollet, F. (2017). Xception: Deep learning with depthwise separable convolutions. En <i>Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition</i> (pp. 1251–1258). https://doi.org/10.1109/CVPR.2017.195</p>
     <p>CodeCarbon. (s. f.). <i>CodeCarbon</i> (Versión 3.3.3) [Software]. https://github.com/mlco2/codecarbon</p>
+    <p>Demšar, J. (2006). Statistical comparisons of classifiers over multiple data sets. <i>Journal of Machine Learning Research, 7</i>, 1–30.</p>
     <p>Deng, J., Dong, W., Socher, R., Li, L.-J., Li, K., &amp; Fei-Fei, L. (2009). ImageNet: A large-scale hierarchical image database. En <i>2009 IEEE Conference on Computer Vision and Pattern Recognition</i> (pp. 248–255). https://doi.org/10.1109/CVPR.2009.5206848</p>
     <p>Efron, B., &amp; Tibshirani, R. J. (1993). <i>An introduction to the bootstrap</i>. Chapman &amp; Hall.</p>
+    <p>Friedman, M. (1937). The use of ranks to avoid the assumption of normality implicit in the analysis of variance. <i>Journal of the American Statistical Association, 32</i>(200), 675–701. https://doi.org/10.1080/01621459.1937.10503522</p>
     <p>He, K., Zhang, X., Ren, S., &amp; Sun, J. (2016). Deep residual learning for image recognition. En <i>Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition</i> (pp. 770–778). https://doi.org/10.1109/CVPR.2016.90</p>
     <p>Huang, G., Liu, Z., van der Maaten, L., &amp; Weinberger, K. Q. (2017). Densely connected convolutional networks. En <i>Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition</i> (pp. 4700–4708). https://doi.org/10.1109/CVPR.2017.243</p>
+    <p>Holm, S. (1979). A simple sequentially rejective multiple test procedure. <i>Scandinavian Journal of Statistics, 6</i>(2), 65–70.</p>
     <p>Jocher, G., Chaurasia, A., &amp; Qiu, J. (2023). <i>Ultralytics YOLOv8</i> (Versión 8.0.0) [Software]. https://github.com/ultralytics/ultralytics</p>
     <p>Jocher, G., &amp; Qiu, J. (2024). <i>Ultralytics YOLO11</i> (Versión 11.0.0) [Software]. https://github.com/ultralytics/ultralytics</p>
     <p>Loshchilov, I., &amp; Hutter, F. (2019). Decoupled weight decay regularization. En <i>International Conference on Learning Representations</i>.</p>
+    <p>McNemar, Q. (1947). Note on the sampling error of the difference between correlated proportions or percentages. <i>Psychometrika, 12</i>(2), 153–157. https://doi.org/10.1007/BF02295996</p>
+    <p>Nemenyi, P. B. (1963). <i>Distribution-free multiple comparisons</i> [Tesis doctoral, Princeton University].</p>
     <p>Paszke, A., Gross, S., Massa, F., Lerer, A., Bradbury, J., Chanan, G., … Chintala, S. (2019). PyTorch: An imperative style, high-performance deep learning library. En <i>Advances in Neural Information Processing Systems, 32</i> (pp. 8024–8035).</p>
     <p>Pedregosa, F., Varoquaux, G., Gramfort, A., Michel, V., Thirion, B., Grisel, O., … Duchesnay, É. (2011). Scikit-learn: Machine learning in Python. <i>Journal of Machine Learning Research, 12</i>, 2825–2830.</p>
     <p>Szegedy, C., Vanhoucke, V., Ioffe, S., Shlens, J., &amp; Wojna, Z. (2016). Rethinking the Inception architecture for computer vision. En <i>Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition</i> (pp. 2818–2826). https://doi.org/10.1109/CVPR.2016.308</p>
+    <p>Virtanen, P., Gommers, R., Oliphant, T. E., Haberland, M., Reddy, T., Cournapeau, D., … SciPy 1.0 Contributors. (2020). SciPy 1.0: Fundamental algorithms for scientific computing in Python. <i>Nature Methods, 17</i>, 261–272. https://doi.org/10.1038/s41592-019-0686-2</p>
     <p>Wightman, R. (2019). <i>PyTorch image models</i> [Software]. GitHub. https://github.com/huggingface/pytorch-image-models</p>
+    <p>Wilcoxon, F. (1945). Individual comparisons by ranking methods. <i>Biometrics Bulletin, 1</i>(6), 80–83. https://doi.org/10.2307/3001968</p>
   </div>
 </section>
 
@@ -373,9 +420,6 @@ function ring(parent,{size=230,val,show,max=1,c1,c2,label,sub,dec=1,suffix=" %",
 /* ---------- diapositivas ---------- */
 const build={
 portada(){},problema(){},
-fuga(){const c=$("#leak-rings");c.innerHTML="";const A=D.auditoria;
- [["Validación · antes",A.fuga_antes.val["<= 2 s"],"#ff5a6a","#ff8a3d"],["Test · antes",A.fuga_antes.test["<= 2 s"],"#ff5a6a","#ff8a3d"],["Validación · ahora",A.fuga_despues.val["<= 2 s"],"#2fd47a","#2de2c8"],["Test · ahora",A.fuga_despues.test["<= 2 s"],"#2fd47a","#2de2c8"]]
- .forEach(([l,v,a,b],i)=>ring(c,{size:260,val:Math.max(v/100,.004),show:v/100,c1:a,c2:b,label:l,delay:i*200,scale:100,hover:`<b>${l}</b><br>${String(v).replace(".",",")} % con un vecino de train a ≤ 2 s`}))},
 datos(){const s=$("#donut");s.innerHTML="";const parts=[["Robot 2025",743,"#7c5cff","#3aa0ff"],["Robot 2024",325,"#ff8a3d","#ff4f9a"],["Celular",50,"#2fd47a","#2de2c8"]],tot=1118,cx=200,cy=200,r=140,L=2*Math.PI*r;let acc=0;
  el("circle",{cx,cy,r,fill:"none",stroke:"rgba(255,255,255,.06)","stroke-width":46},s);
  parts.forEach(([l,v,a,b],i)=>{const g=grad(s,"dn"+i,a,b);const seg=el("circle",{cx,cy,r,fill:"none",stroke:g,"stroke-width":46,"stroke-dasharray":`0 ${L}`,transform:`rotate(${-90+acc/tot*360} ${cx} ${cy})`},s);anim(seg,{"stroke-dasharray":`${Math.max(v/tot*L-4,2)} ${L}`},1200,250+i*250);acc+=v;hov(seg,`<b>${l}</b><br>${v} imágenes de test (${pc(v/tot)})`);
@@ -521,6 +565,134 @@ chips("#cv-models",M.map(m=>[m,N[m]]),v=>{cv.m=v;drawCurves()},cv.m);
 chips("#cv-seeds",D.semillas.map(s=>[s,"semilla "+s]),v=>{cv.s=v;drawCurves()},cv.s);
 chips("#cv-metric",[["acc","Accuracy"],["loss","Loss"]],v=>{cv.k=v;drawCurves()},"acc");
 
+
+/* ---------- mini matriz (tema oscuro o claro) ---------- */
+function miniCM(s,x,y,sz,cm,o={}){const L=o.light,c=sz/2,lab=["Bad","Good"],fs=o.fs||1;
+ cm.forEach((row,i)=>{const tot=row[0]+row[1];row.forEach((v,j)=>{const t=v/tot,r=el("rect",{x:x+j*c+1.5,y:y+i*c+1.5,width:c-3,height:c-3,rx:L?2:8,fill:heat(t*.95+.03)},s);
+  tx(s,x+j*c+c/2,y+i*c+c/2+4*fs,fint(v),{"text-anchor":"middle","font-size":18*fs,"font-weight":700,fill:t>.5?"#fff":"#0b1020",style:L?"font-family:Times New Roman,serif":"font-family:var(--serif)"});
+  if(o.pct)tx(s,x+j*c+c/2,y+i*c+c/2+20*fs,pc(t),{"text-anchor":"middle","font-size":11*fs,fill:t>.5?"#fff":"#0b1020",style:L?"font-family:Times New Roman,serif":""});
+  if(o.hover)hov(r,`${o.hover}<br>Real <b>${lab[i]}</b> → predicha <b>${lab[j]}</b>: ${fint(v)} de ${fint(tot)} (${pc(t)})`)})})}
+const PAR=(a,b)=>`${N[a]} − ${N[b]}`;
+function pf(p){return p<0.001?"< 0,001":f(p,3)}
+Object.assign(build,{
+celular(){const g=$("#phone-grid");g.innerHTML="";M.forEach((m,i)=>{const cm=R[m].cm_phone,cr=[[R[m].cm_robot2024[0][0]+R[m].cm_robot2025[0][0],R[m].cm_robot2024[0][1]+R[m].cm_robot2025[0][1]]],rbP=cm[0][0]/(cm[0][0]+cm[0][1]),rbR=cr[0][0]/(cr[0][0]+cr[0][1]),acc=(cm[0][0]+cm[1][1])/150;
+ const d=document.createElement("div");d.className="card";d.style.cssText="padding:18px 16px;text-align:center";d.innerHTML=`<div style="font-family:var(--serif);font-weight:700;font-size:22px;margin-bottom:8px">${N[m]}</div>`;
+ const s=el("svg",{width:200,height:200,viewBox:"0 0 200 200"});d.appendChild(s);miniCM(s,0,0,200,cm,{pct:1,hover:`<b>${N[m]} · celular</b>`});
+ d.insertAdjacentHTML("beforeend",`<div style="margin-top:12px;font-size:15px;color:var(--ink3)">Exactitud <b style="color:var(--ink)">${pc(acc)}</b></div>
+  <div style="text-align:left;margin-top:12px;font-size:14px;color:var(--ink3)">Recall Bad · celular<div style="height:10px;background:rgba(255,255,255,.08);border-radius:5px;margin:4px 0 8px;overflow:hidden"><i style="display:block;height:100%;width:0;background:linear-gradient(90deg,#ff5a6a,#ff8a3d);transition:width 1s .3s"></i></div>
+  Recall Bad · robot<div style="height:10px;background:rgba(255,255,255,.08);border-radius:5px;margin-top:4px;overflow:hidden"><i style="display:block;height:100%;width:0;background:var(--g-cnn);transition:width 1s .5s"></i></div>
+  <div style="display:flex;justify-content:space-between;margin-top:6px"><b style="color:#ff8a3d">${pc(rbP,0)}</b><b style="color:#3aa0ff">${pc(rbR,0)}</b></div></div>`);
+ g.appendChild(d);const is=d.querySelectorAll("i");later(()=>{is[0].style.width=100*rbP+"%";is[1].style.width=100*rbR+"%"},80)})},
+corridas(){const s=$("#runs-cm");s.innerHTML="";const cw=1408/6,sz=150;
+ M.forEach((m,i)=>{tx(s,i*cw+cw/2+20,18,N[m],{"text-anchor":"middle","font-size":20,"font-weight":700,style:"font-family:var(--serif)"});
+  D.semillas.forEach((sd,j)=>{const rn=runs(m).find(r=>r.seed===sd),x=i*cw+cw/2+20-sz/2,y=40+j*(sz+30);if(i===0)tx(s,x-14,y+sz/2+5,sd,{"text-anchor":"end","font-size":15,fill:"#7f8bab"});
+   const g=el("g",{opacity:0},s);miniCM(g,x,y,sz,rn.cm,{fs:.9,hover:`<b>${N[m]} · semilla ${sd}</b><br>Exactitud ${pc(rn.test)} · ${rn.epochs} épocas`});
+   tx(g,x+sz/2,y+sz+18,pc(rn.test),{"text-anchor":"middle","font-size":14,fill:"#b9c3dd"});anim(g,{opacity:1},400,100+(i*3+j)*60)})})},
+pruebas(){const g=$("#tests-grid");g.innerHTML="";const E=D.estadistica.global,mcS=E.mcnemar.filter(x=>x.p_holm<.05).length,mcR=E.mcnemar.filter(x=>x.p<.05).length,
+ nem=E.nemenyi.filter(x=>x.p<.05).length,wil=E.wilcoxon.filter(x=>x.p_holm<.05),bs=E.bootstrap.filter(x=>x.p_holm<.05).length,bsR=E.bootstrap.filter(x=>x.ci[0]>0||x.ci[1]<0).length;
+ const cards=[["Friedman","χ² = "+f(E.friedman.chi2,2),"p = "+pf(E.friedman.p),"Los 6 modelos no difieren de forma global.","hero-g"],
+  ["Nemenyi",nem+" / 15","pares significativos","Todos los rangos dentro de la diferencia crítica.","cnn-g"],
+  ["McNemar",mcS+" / 45","tras Holm ("+mcR+" sin corregir)","Por semilla, ningún par resiste la corrección.","good-g"],
+  ["Wilcoxon",wil.length+" / 15","tras Holm",wil.length?wil.map(x=>`${N[x.a]} &gt; ${N[x.b]} (p = ${pf(x.p_holm)})`).join("<br>"):"Sin diferencias.","yolo-g"],
+  ["Bootstrap pareado",bs+" / 15","tras Holm ("+bsR+" IC sin corregir)","CNN − YOLO ≈ +1 punto.","hero-g"]];
+ cards.forEach(([t,big,sub,cap,gr],i)=>{const d=document.createElement("div");d.className="card a zm hold";d.style.setProperty("--d",2+i);
+  d.innerHTML=`<div class="ico ${gr}"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></div><div style="font-size:15px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink3);font-weight:700">${t}</div><div class="big" style="font-size:52px;margin-top:10px">${big}</div><div style="color:var(--ink3);font-size:16px;margin-top:4px">${sub}</div><div class="cap" style="font-size:18px">${cap}</div>`;g.appendChild(d)});
+ requestAnimationFrame(()=>requestAnimationFrame(()=>g.querySelectorAll(".hold").forEach(n=>n.classList.remove("hold"))))},
+bootstrap(){const s=$("#forest");s.innerHTML="";const B=[...D.estadistica.global.bootstrap].sort((a,b)=>b.dif-a.dif),W=1408,L=420,x0=-2,x1=3,rowH=34,T=10,X=v=>L+(v-x0)/(x1-x0)*(W-L-200);
+ const gg=el("g",{class:"gridl"},s),ax=el("g",{class:"axis"},s);[-2,-1,0,1,2,3].forEach(v=>{el("line",{x1:X(v),x2:X(v),y1:T,y2:T+rowH*15},gg);tx(ax,X(v),T+rowH*15+24,(v>0?"+":"")+v,{"text-anchor":"middle"})});
+ el("line",{x1:X(0),x2:X(0),y1:T,y2:T+rowH*15,stroke:"rgba(255,255,255,.45)","stroke-width":2},s);
+ B.forEach((b,i)=>{const y=T+rowH*i+rowH/2,sig=b.p_holm<.05,ex=b.ci[0]>0||b.ci[1]<0,c=sig?"#ffd166":ex?"#3aa0ff":"#8e99b3";
+  tx(s,L-20,y+6,PAR(b.a,b.b),{"text-anchor":"end","font-size":17,fill:ex?"#f3f6ff":"#b9c3dd"});
+  const ln=el("line",{x1:X(0),x2:X(0),y1:y,y2:y,stroke:c,"stroke-width":4,"stroke-linecap":"round"},s),d=el("circle",{cx:X(0),cy:y,r:7,fill:c},s);
+  anim(ln,{x1:X(100*b.ci[0]),x2:X(100*b.ci[1])},900,150+i*50);anim(d,{cx:X(100*b.dif)},900,150+i*50);
+  tx(s,W-190,y+6,`${100*b.dif>=0?"+":""}${f(100*b.dif,2)}   p_Holm ${pf(b.p_holm)}`,{"font-size":15,fill:"#b9c3dd"});
+  hov(el("rect",{x:0,y:y-rowH/2,width:W,height:rowH,fill:"transparent"},s),`<b>${PAR(b.a,b.b)}</b><br>Δ exactitud ${f(100*b.dif,2)} puntos<br>IC 95 % [${f(100*b.ci[0],2)}; ${f(100*b.ci[1],2)}]<br>p = ${pf(b.p)} · p Holm = ${pf(b.p_holm)}`)});
+ tx(s,X(0),T+rowH*15+50,"diferencia de exactitud (puntos porcentuales) · azul = IC 95 % sin el 0 (sin corregir) · gris = incluye el 0",{"text-anchor":"middle","font-size":15,fill:"#7f8bab"})},
+nemenyi(){const s=$("#cd");s.innerHTML="";const F=D.estadistica.global.friedman,rk=F.rangos,lo=3.3,hi=3.7,L=40,W=720,X=v=>L+(v-lo)/(hi-lo)*(W-L-20),y0=96;
+ el("line",{x1:X(lo),x2:X(hi),y1:y0,y2:y0,stroke:"#b9c3dd","stroke-width":2},s);
+ for(let v=lo;v<=hi+1e-9;v+=.1){el("line",{x1:X(v),x2:X(v),y1:y0-8,y2:y0,stroke:"#b9c3dd","stroke-width":2},s);tx(s,X(v),y0-16,f(v,1),{"text-anchor":"middle","font-size":15,fill:"#7f8bab"})}
+ const cdB=el("rect",{x:X(lo),y:y0-56,width:0,height:8,rx:4,fill:"#ffd166"},s);anim(cdB,{width:X(lo+F.cd)-X(lo)},900,200);tx(s,X(lo),y0-62,`CD = ${f(F.cd,3)}`,{"font-size":15,fill:"#ffd166"});
+ const ord=[...M].sort((a,b)=>rk[a]-rk[b]);ord.forEach((m,i)=>{const yy=y0+60+i*52,c=C1(m);el("line",{x1:X(rk[m]),x2:X(rk[m]),y1:y0,y2:yy,stroke:c,"stroke-width":2},s);el("line",{x1:X(rk[m]),x2:i<3?X(lo)+10:W-10,y1:yy,y2:yy,stroke:c,"stroke-width":2},s);
+  el("circle",{cx:X(rk[m]),cy:y0,r:7,fill:c},s);tx(s,i<3?X(lo)+14:W-14,yy-8,`${N[m]} (${f(rk[m],3)})`,{"text-anchor":i<3?"start":"end","font-size":18,"font-weight":700})});
+ const bar=el("rect",{x:X(Math.min(...Object.values(rk))),y:y0+14,width:0,height:8,rx:4,fill:"#f3f6ff",opacity:.85},s);anim(bar,{width:X(Math.max(...Object.values(rk)))-X(Math.min(...Object.values(rk)))},900,500);
+ tx(s,L,450,`Friedman χ² = ${f(F.chi2,2)}, p = ${pf(F.p)} · rango 1 = mejor · barra blanca = sin diferencia`,{"font-size":15,fill:"#7f8bab"});
+ const t=$("#mcn");t.innerHTML="";const E=D.estadistica.global.mcnemar,cs=70,ox=110,oy=30;
+ M.forEach((m,i)=>{tx(t,ox-10,oy+i*cs+cs/2+5,N[m].replace("-cls",""),{"text-anchor":"end","font-size":14});tx(t,ox+i*cs+cs/2,oy-10,N[m].replace("-cls","").replace("DenseNet201","DenseNet").replace("InceptionV3","Inception"),{"text-anchor":"middle","font-size":12})});
+ M.forEach((a,i)=>M.forEach((b,j)=>{if(j<=i){if(j===i)el("rect",{x:ox+j*cs+2,y:oy+i*cs+2,width:cs-4,height:cs-4,rx:8,fill:"rgba(255,255,255,.04)"},t);return}
+  const rs=E.filter(x=>(x.a===a&&x.b===b)),n=rs.filter(x=>x.p<.05).length,nh=rs.filter(x=>x.p_holm<.05).length;
+  const r=el("rect",{x:ox+j*cs+2,y:oy+i*cs+2,width:cs-4,height:cs-4,rx:8,fill:["rgba(255,255,255,.06)","#2171b5","#6a51a3","#d94801"][n],opacity:0},t);anim(r,{opacity:1},400,100+(i*6+j)*30);
+  tx(t,ox+j*cs+cs/2,oy+i*cs+cs/2+7,`${n}/3`,{"text-anchor":"middle","font-size":19,"font-weight":700});
+  hov(r,`<b>${PAR(a,b)}</b><br>`+rs.map(x=>`semilla ${x.seed}: ${x.a_ok_b_mal} vs ${x.a_mal_b_ok} · p ${pf(x.p)} · Holm ${pf(x.p_holm)}`).join("<br>"))}));
+ tx(t,ox,oy+6*cs+34,"semillas con p < 0,05 sin corregir · tras Holm: 0 en todos los pares",{"font-size":14,fill:"#7f8bab"})},
+figuras(){drawFig()}
+});
+
+/* ---------- figuras para el artículo (fondo blanco, inglés) ---------- */
+const FIGS=[["acc","Test accuracy"],["cm","Confusion matrices"],["phone","Phone subset"],["src","Accuracy by source"],["boot","Paired bootstrap"],["cd","Nemenyi CD"],["runs","18 runs (Suppl.)"]];
+let figK=new URLSearchParams(location.search).get("fig")||"acc";
+const TNR="font-family:'Times New Roman',Times,serif";
+function ptx(p,x,y,s,a={}){return tx(p,x,y,s,Object.assign({fill:"#000",style:TNR},a))}
+const FC=m=>isY(m)?"#e6550d":"#2171b5", ff=(x,d=3)=>x.toFixed(d);
+function figAxisY(s,L,T,H,W,lo,hi,step,fmt,label){for(let v=lo;v<=hi+1e-9;v+=step){const y=T+(1-(v-lo)/(hi-lo))*H;el("line",{x1:L,x2:L+W,y1:y,y2:y,stroke:"#e5e5e5"},s);ptx(s,L-8,y+5,fmt(v),{"text-anchor":"end","font-size":16})}
+ el("line",{x1:L,x2:L,y1:T,y2:T+H,stroke:"#000","stroke-width":1.2},s);el("line",{x1:L,x2:L+W,y1:T+H,y2:T+H,stroke:"#000","stroke-width":1.2},s);
+ const t=ptx(s,0,0,label,{"text-anchor":"middle","font-size":18,"font-weight":700});t.setAttribute("transform",`translate(${L-62} ${T+H/2}) rotate(-90)`)}
+function figCMgrid(s,get,title,sub){const cols=3,pw=360,ph=330;ptx(s,600,32,title,{"text-anchor":"middle","font-size":22,"font-weight":700});
+ M.forEach((m,k)=>{const cx=40+(k%cols)*390,cy=70+Math.floor(k/cols)*(ph+20),cm=get(m),n=cm.flat().reduce((a,b)=>a+b),acc=(cm[0][0]+cm[1][1])/n;
+  ptx(s,cx+pw/2+30,cy+14,`(${"abcdef"[k]}) ${N[m]}`,{"text-anchor":"middle","font-size":19,"font-weight":700});
+  miniCM(s,cx+70,cy+40,240,cm,{light:1,pct:1,fs:1.1});
+  ptx(s,cx+70+60,cy+300,"Bad",{"text-anchor":"middle","font-size":15});ptx(s,cx+70+180,cy+300,"Good",{"text-anchor":"middle","font-size":15});ptx(s,cx+190,cy+320,"Predicted",{"text-anchor":"middle","font-size":15,"font-style":"italic"});
+  ptx(s,cx+60,cy+104,"Bad",{"text-anchor":"end","font-size":15});ptx(s,cx+60,cy+224,"Good",{"text-anchor":"end","font-size":15});
+  const t=ptx(s,0,0,"True",{"text-anchor":"middle","font-size":15,"font-style":"italic"});t.setAttribute("transform",`translate(${cx+18} ${cy+160}) rotate(-90)`);
+  ptx(s,cx+pw/2+30,cy+36,`Acc = ${ff(acc)} · n = ${fint(n)}`,{"text-anchor":"middle","font-size":14,fill:"#444"})});
+ if(sub)ptx(s,600,770,sub,{"text-anchor":"middle","font-size":15,fill:"#444"})}
+function figSVG(k){const s=el("svg",{xmlns:NS,viewBox:"0 0 1200 780",width:1200,height:780});el("rect",{x:0,y:0,width:1200,height:780,fill:"#fff"},s);
+ if(k==="acc"){const L=110,T=60,H=560,W=1040,lo=.90,hi=.97,bw=W/6,Y=v=>T+(1-(v-lo)/(hi-lo))*H;ptx(s,600,34,"Test accuracy of the six classifiers (mean ± SD, 3 seeds)",{"text-anchor":"middle","font-size":22,"font-weight":700});
+  figAxisY(s,L,T,H,W,lo,hi,.01,v=>ff(v,2),"Accuracy");
+  M.forEach((m,i)=>{const r=R[m],x=L+i*bw+bw/2;
+   el("line",{x1:x,x2:x,y1:Y(r.test[0]-r.test[1]),y2:Y(r.test[0]+r.test[1]),stroke:"#000","stroke-width":1.6},s);[-1,1].forEach(sg=>el("line",{x1:x-12,x2:x+12,y1:Y(r.test[0]+sg*r.test[1]),y2:Y(r.test[0]+sg*r.test[1]),stroke:"#000","stroke-width":1.6},s));
+   runs(m).forEach((rn,j)=>el("circle",{cx:x-20+j*20,cy:Y(rn.test),r:4.5,fill:"#fff",stroke:"#000","stroke-width":1.2},s));
+   el("circle",{cx:x,cy:Y(r.test[0]),r:10,fill:FC(m)},s);ptx(s,x+30,Y(r.test[0])+5,ff(r.test[0]),{"font-size":16,"font-weight":700});ptx(s,x,T+H+26,N[m],{"text-anchor":"middle","font-size":17})});
+  ptx(s,600,T+H+70,"Filled circles: mean of seeds 42, 123 and 2026; whiskers: ± SD; open circles: individual seeds. Blue: CNN; orange: YOLO.",{"text-anchor":"middle","font-size":15,fill:"#444"})}
+ else if(k==="cm")figCMgrid(s,m=>R[m].cm_sum,"Confusion matrices on the test set (sum of 3 seeds)","Rows: true class; columns: predicted class. Colour proportional to the row percentage.");
+ else if(k==="phone")figCMgrid(s,m=>R[m].cm_phone,"Confusion matrices on smartphone images only (sum of 3 seeds)","25 Bad + 25 Good phone test images per seed. Bad-class recall: 0.64–0.76.");
+ else if(k==="src"){ptx(s,600,34,"Test accuracy by image source (mean of 3 seeds, 95% bootstrap CI)",{"text-anchor":"middle","font-size":22,"font-weight":700});
+  const G=[["robot2024","Robot 2024 (n = 325)"],["robot2025","Robot 2025 (n = 743)"],["phone","Smartphone (n = 50)"]],L=170,pw=300,gap=40;
+  M.forEach((m,i)=>ptx(s,L-14,110+i*95+5,N[m],{"text-anchor":"end","font-size":17}));
+  G.forEach(([g,l],k)=>{const ox=L+k*(pw+gap),X=v=>ox+(v-.6)/.4*pw;ptx(s,ox+pw/2,76,l,{"text-anchor":"middle","font-size":18,"font-weight":700});
+   [.6,.7,.8,.9,1].forEach(v=>{el("line",{x1:X(v),x2:X(v),y1:85,y2:660,stroke:"#e5e5e5"},s);ptx(s,X(v),684,ff(v,1),{"text-anchor":"middle","font-size":15})});el("rect",{x:ox,y:85,width:pw,height:575,fill:"none",stroke:"#000","stroke-width":1},s);
+   M.forEach((m,i)=>{const y=110+i*95,r=R[m],ci=r[g+"_ci"];el("line",{x1:X(ci[0]),x2:X(ci[1]),y1:y,y2:y,stroke:FC(m),"stroke-width":2.5},s);[ci[0],ci[1]].forEach(v=>el("line",{x1:X(v),x2:X(v),y1:y-7,y2:y+7,stroke:FC(m),"stroke-width":2.5},s));
+    el("circle",{cx:X(r[g][0]),cy:y,r:7,fill:FC(m)},s);ptx(s,X(r[g][0]),y+28,ff(r[g][0]),{"text-anchor":"middle","font-size":14,fill:"#333"})})});
+  ptx(s,600,720,"Accuracy",{"text-anchor":"middle","font-size":18,"font-weight":700});ptx(s,600,752,"Points: mean of 3 seeds; whiskers: mean of the per-seed 95% bootstrap confidence intervals (1,000 resamples).",{"text-anchor":"middle","font-size":15,fill:"#444"})}
+ else if(k==="boot"){const B=[...D.estadistica.global.bootstrap].sort((a,b)=>b.dif-a.dif),L=340,W=640,x0=-2,x1=3,X=v=>L+(v-x0)/(x1-x0)*W,T=70,rh=40;
+  ptx(s,600,34,"Paired bootstrap differences in test accuracy (5,000 resamples)",{"text-anchor":"middle","font-size":22,"font-weight":700});
+  [-2,-1,0,1,2,3].forEach(v=>{el("line",{x1:X(v),x2:X(v),y1:T,y2:T+rh*15,stroke:v===0?"#000":"#e5e5e5","stroke-width":v===0?1.4:1,"stroke-dasharray":v===0?"5 4":""},s);ptx(s,X(v),T+rh*15+24,(v>0?"+":"")+v,{"text-anchor":"middle","font-size":15})});
+  B.forEach((b,i)=>{const y=T+i*rh+rh/2,ex=b.ci[0]>0||b.ci[1]<0;ptx(s,L-14,y+5,`${N[b.a]} − ${N[b.b]}`,{"text-anchor":"end","font-size":16});
+   el("line",{x1:X(100*b.ci[0]),x2:X(100*b.ci[1]),y1:y,y2:y,stroke:"#000","stroke-width":1.6},s);el("rect",{x:X(100*b.dif)-6,y:y-6,width:12,height:12,fill:ex?"#000":"#fff",stroke:"#000","stroke-width":1.4},s);
+   ptx(s,X(x1)+20,y+5,`${b.dif>=0?"+":"−"}${ff(Math.abs(100*b.dif),2)} [${ff(100*b.ci[0],2)}, ${ff(100*b.ci[1],2)}]  p_Holm = ${b.p_holm<.001?"<0.001":ff(b.p_holm,3)}`,{"font-size":14})});
+  ptx(s,X(.5),T+rh*15+52,"Difference in accuracy (percentage points)",{"text-anchor":"middle","font-size":17,"font-weight":700});
+  ptx(s,600,T+rh*15+80,"Filled squares: 95% CI excludes zero (uncorrected). No difference remains significant after Holm correction.",{"text-anchor":"middle","font-size":15,fill:"#444"})}
+ else if(k==="cd"){const F=D.estadistica.global.friedman,rk=F.rangos,lo=3.3,hi=3.7,L=150,W=900,X=v=>L+(v-lo)/(hi-lo)*W,y0=200;
+  ptx(s,600,34,"Critical difference diagram (Friedman + Nemenyi post-hoc, α = 0.05)",{"text-anchor":"middle","font-size":22,"font-weight":700});
+  el("line",{x1:X(lo),x2:X(hi),y1:y0,y2:y0,stroke:"#000","stroke-width":1.6},s);for(let v=lo;v<=hi+1e-9;v+=.05){const mj=Math.abs(v*10-Math.round(v*10))<1e-6;el("line",{x1:X(v),x2:X(v),y1:y0-(mj?12:6),y2:y0,stroke:"#000","stroke-width":1.4},s);if(mj)ptx(s,X(v),y0-20,ff(v,1),{"text-anchor":"middle","font-size":16})}
+  el("line",{x1:X(lo),x2:X(lo+F.cd),y1:y0-90,y2:y0-90,stroke:"#000","stroke-width":2.5},s);[lo,lo+F.cd].forEach(v=>el("line",{x1:X(v),x2:X(v),y1:y0-98,y2:y0-82,stroke:"#000","stroke-width":2},s));ptx(s,X(lo+F.cd/2),y0-104,`CD = ${ff(F.cd,3)}`,{"text-anchor":"middle","font-size":17});
+  const ord=[...M].sort((a,b)=>rk[a]-rk[b]);ord.forEach((m,i)=>{const left=i<3,yy=y0+70+(left?i:5-i)*60;el("polyline",{points:`${X(rk[m])},${y0} ${X(rk[m])},${yy} ${left?X(lo)-10:X(hi)+10},${yy}`,fill:"none",stroke:"#000","stroke-width":1.4},s);
+   ptx(s,left?X(lo)-16:X(hi)+16,yy+6,`${N[m]} (${ff(rk[m],3)})`,{"text-anchor":left?"end":"start","font-size":17})});
+  const mn=Math.min(...Object.values(rk)),mx=Math.max(...Object.values(rk));el("line",{x1:X(mn)-6,x2:X(mx)+6,y1:y0+26,y2:y0+26,stroke:"#000","stroke-width":5},s);
+  ptx(s,600,y0+330,"Average rank (1 = best)",{"text-anchor":"middle","font-size":17,"font-weight":700});
+  ptx(s,600,y0+370,`Friedman χ²(5) = ${ff(F.chi2,2)}, p = ${ff(F.p,3)}; N = ${fint(D.estadistica.global.n)} test images (accuracy averaged over 3 seeds). The thick bar joins models that do not differ.`,{"text-anchor":"middle","font-size":15,fill:"#444"})}
+ else if(k==="runs"){s.setAttribute("viewBox","0 0 1200 780");ptx(s,600,30,"Confusion matrices of all 18 runs (6 models × 3 seeds)",{"text-anchor":"middle","font-size":22,"font-weight":700});
+  const cw=1080/6,sz=150;M.forEach((m,i)=>{ptx(s,110+i*cw+cw/2,64,N[m],{"text-anchor":"middle","font-size":17,"font-weight":700});
+   D.semillas.forEach((sd,j)=>{const rn=runs(m).find(r=>r.seed===sd),x=110+i*cw+(cw-sz)/2,y=80+j*(sz+40);if(i===0)ptx(s,96,y+sz/2+5,`Seed ${sd}`,{"text-anchor":"end","font-size":16});
+    miniCM(s,x,y,sz,rn.cm,{light:1,fs:.95});ptx(s,x+sz/2,y+sz+20,`Acc = ${ff(rn.test)}`,{"text-anchor":"middle","font-size":14,fill:"#333"})})});
+  ptx(s,600,766,"In each matrix: rows = true class (Bad, Good); columns = predicted class (Bad, Good). n = 1,118 test images per run.",{"text-anchor":"middle","font-size":15,fill:"#444"})}
+ return s}
+function drawFig(){const b=$("#fig-box");b.innerHTML="";const s=figSVG(figK);s.style.width="100%";s.style.height="100%";b.appendChild(s)}
+chips("#fig-chips",FIGS,v=>{figK=v;drawFig()},figK);
+function dl(name,blob){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+$("#dl-svg").onclick=()=>{const s=figSVG(figK);dl(`stage1_${figK}.svg`,new Blob(['<?xml version="1.0" encoding="UTF-8"?>\n'+new XMLSerializer().serializeToString(s)],{type:"image/svg+xml"}))};
+$("#dl-png").onclick=()=>{const s=figSVG(figK),vb=s.viewBox.baseVal,sc=3,img=new Image();img.onload=()=>{const c=document.createElement("canvas");c.width=vb.width*sc;c.height=vb.height*sc;const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height);c.toBlob(b=>dl(`stage1_${figK}_300dpi.png`,b),"image/png")};
+ img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(new XMLSerializer().serializeToString(s))};
+
 /* ---------- navegación ---------- */
 const slides=[...document.querySelectorAll(".slide")];let cur=-1,lock=0;
 slides.forEach((s,i)=>{const d=document.createElement("i");d.title=i+1;d.onclick=()=>go(i);$("#dots").appendChild(d)});
@@ -536,3 +708,4 @@ go(Math.max(0,(parseInt(location.hash.slice(1))||1)-1));
 </script>
 </body>
 </html>
+

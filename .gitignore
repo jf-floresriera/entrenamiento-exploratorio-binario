@@ -50,3 +50,6 @@ scripts/config_local.cmd
 
 # ---- figuras de resultados (graficas, no fotos): si van a git ----
 !results/figuras/*.png
+
+# Notas personales que no se publican
+notas_privadas/

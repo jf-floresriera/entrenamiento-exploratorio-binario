@@ -172,7 +172,48 @@ La revisión de la Tabla 1 del manuscrito (ver [`docs/diagnostico_etapa1.md`](..
 - La diferencia de ~5 puntos es **igual para todos los modelos**. Se explica por la mayor proporción de robot 2025 en el test.
 - En el manuscrito solo Xception saltaba, y eso apuntaba a un problema de esa corrida.
 
-### 4.6 Costo computacional (media por corrida)
+### 4.6 Imágenes de celular (suma de 3 semillas; 75 Bad + 75 Good por modelo)
+
+| Modelo | Bad→Bad | Bad→Good | Good→Bad | Good→Good | Exactitud | Recall Bad celular | Recall Bad robot |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| ResNet50 | 55 | 20 | 3 | 72 | 0,847 | 73 % | 94 % |
+| DenseNet201 | 57 | 18 | 2 | 73 | 0,867 | 76 % | 95 % |
+| InceptionV3 | 55 | 20 | 2 | 73 | 0,853 | 73 % | 94 % |
+| Xception | 53 | 22 | 4 | 71 | 0,827 | 71 % | 95 % |
+| YOLOv8n-cls | 51 | 24 | 2 | 73 | 0,827 | 68 % | 95 % |
+| YOLO11n-cls | 48 | 27 | 3 | 72 | 0,800 | 64 % | 95 % |
+
+**Lectura:**
+- En celular, **1 de cada 4 imágenes Bad pasa como Good** (recall Bad 64–76 % frente a ~95 % en el robot).
+- Las imágenes Good de celular casi nunca se descartan (recall Good 95–97 %).
+
+**¿Mejoran las imágenes de celular el dataset?** Con los datos actuales no se puede afirmar. Todos los modelos se entrenaron con robot + celular. Para responderlo hace falta un experimento de ablación: entrenar solo con robot y evaluar en el mismo test.
+
+### 4.7 Pruebas estadísticas pareadas
+
+Los 6 modelos se evaluaron sobre las mismas 1.118 imágenes, así que las pruebas son pareadas. Se calcularon con `scripts/estadistica_stage1.py` (SciPy; Virtanen et al., 2020).
+- McNemar (McNemar, 1947): se aplica por semilla.
+- Friedman (Friedman, 1937) con post-hoc de Nemenyi (Nemenyi, 1963; Demšar, 2006), Wilcoxon (Wilcoxon, 1945) y bootstrap pareado (Efron & Tibshirani, 1993; 5.000 réplicas): usan la exactitud por imagen promediada en las 3 semillas.
+- Comparaciones múltiples: corrección de Holm (1979).
+
+| Prueba | Resultado | Pares significativos (α = 0,05) |
+|---|---|---|
+| Friedman | χ²(5) = 8,02; p = 0,155 | No hay diferencias globales |
+| Nemenyi | CD = 0,226; rangos medios 3,470–3,536 | 0 de 15 |
+| McNemar (por semilla) | 8 de 45 con p < 0,05 sin corregir | 0 de 45 tras Holm |
+| Wilcoxon | — | 1 de 15 tras Holm: Xception > YOLO11n-cls (p = 0,023) |
+| Bootstrap pareado | 5 de 15 IC 95 % sin el 0 (sin corregir) | 0 de 15 tras Holm |
+
+**Diferencias de exactitud por bootstrap** (puntos; IC 95 %):
+- CNN − YOLO: entre +0,8 y +1,3 puntos. Por ejemplo, Xception − YOLO11n-cls: +1,34 [0,39; 2,33], p de Holm = 0,096.
+- Entre CNN: entre −0,4 y +0,2 puntos.
+
+**Conclusión:**
+- Las cuatro CNN son estadísticamente equivalentes.
+- La ventaja de ~1 punto de las CNN sobre los YOLO es consistente, pero solo una prueba (Wilcoxon, Xception frente a YOLO11n-cls) la confirma tras corregir por comparaciones múltiples.
+- Los resultados completos están en `results/estadistica/`.
+
+### 4.8 Costo computacional (media por corrida)
 
 | Modelo | Épocas | Mejor época | Minutos | kWh | g CO₂/época | ms/imagen |
 |---|---:|---:|---:|---:|---:|---:|
@@ -217,13 +258,19 @@ Chollet, F. (2017). Xception: Deep learning with depthwise separable convolution
 
 CodeCarbon. (s. f.). *CodeCarbon* (Versión 3.3.3) [Software]. https://github.com/mlco2/codecarbon
 
+Demšar, J. (2006). Statistical comparisons of classifiers over multiple data sets. *Journal of Machine Learning Research, 7*, 1–30.
+
 Deng, J., Dong, W., Socher, R., Li, L.-J., Li, K., & Fei-Fei, L. (2009). ImageNet: A large-scale hierarchical image database. En *2009 IEEE Conference on Computer Vision and Pattern Recognition* (pp. 248–255). https://doi.org/10.1109/CVPR.2009.5206848
 
 Efron, B., & Tibshirani, R. J. (1993). *An introduction to the bootstrap*. Chapman & Hall.
 
+Friedman, M. (1937). The use of ranks to avoid the assumption of normality implicit in the analysis of variance. *Journal of the American Statistical Association, 32*(200), 675–701. https://doi.org/10.1080/01621459.1937.10503522
+
 He, K., Zhang, X., Ren, S., & Sun, J. (2016). Deep residual learning for image recognition. En *Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition* (pp. 770–778). https://doi.org/10.1109/CVPR.2016.90
 
 Huang, G., Liu, Z., van der Maaten, L., & Weinberger, K. Q. (2017). Densely connected convolutional networks. En *Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition* (pp. 4700–4708). https://doi.org/10.1109/CVPR.2017.243
+
+Holm, S. (1979). A simple sequentially rejective multiple test procedure. *Scandinavian Journal of Statistics, 6*(2), 65–70.
 
 Jocher, G., Chaurasia, A., & Qiu, J. (2023). *Ultralytics YOLOv8* (Versión 8.0.0) [Software]. https://github.com/ultralytics/ultralytics
 
@@ -231,10 +278,18 @@ Jocher, G., & Qiu, J. (2024). *Ultralytics YOLO11* (Versión 11.0.0) [Software].
 
 Loshchilov, I., & Hutter, F. (2019). Decoupled weight decay regularization. En *International Conference on Learning Representations*.
 
+McNemar, Q. (1947). Note on the sampling error of the difference between correlated proportions or percentages. *Psychometrika, 12*(2), 153–157. https://doi.org/10.1007/BF02295996
+
+Nemenyi, P. B. (1963). *Distribution-free multiple comparisons* [Tesis doctoral, Princeton University].
+
 Paszke, A., Gross, S., Massa, F., Lerer, A., Bradbury, J., Chanan, G., … Chintala, S. (2019). PyTorch: An imperative style, high-performance deep learning library. En *Advances in Neural Information Processing Systems, 32* (pp. 8024–8035).
 
 Pedregosa, F., Varoquaux, G., Gramfort, A., Michel, V., Thirion, B., Grisel, O., … Duchesnay, É. (2011). Scikit-learn: Machine learning in Python. *Journal of Machine Learning Research, 12*, 2825–2830.
 
 Szegedy, C., Vanhoucke, V., Ioffe, S., Shlens, J., & Wojna, Z. (2016). Rethinking the Inception architecture for computer vision. En *Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition* (pp. 2818–2826). https://doi.org/10.1109/CVPR.2016.308
 
+Virtanen, P., Gommers, R., Oliphant, T. E., Haberland, M., Reddy, T., Cournapeau, D., … SciPy 1.0 Contributors. (2020). SciPy 1.0: Fundamental algorithms for scientific computing in Python. *Nature Methods, 17*, 261–272. https://doi.org/10.1038/s41592-019-0686-2
+
 Wightman, R. (2019). *PyTorch image models* [Software]. GitHub. https://github.com/huggingface/pytorch-image-models
+
+Wilcoxon, F. (1945). Individual comparisons by ranking methods. *Biometrics Bulletin, 1*(6), 80–83. https://doi.org/10.2307/3001968
