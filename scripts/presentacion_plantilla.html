@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="author" content="Jesús Enrique Flores-Riera">
+<title>Etapa 1 · Curación automática de calidad de imagen — Jesús Enrique Flores-Riera</title>
+<style>
+:root{
+  --bg0:#0b1020; --bg1:#121a33; --card:rgba(255,255,255,.055); --card-b:rgba(255,255,255,.10);
+  --ink:#f3f6ff; --ink2:#b9c3dd; --ink3:#7f8bab;
+  --cnn:#3aa0ff; --cnn2:#7c5cff; --yolo:#ff8a3d; --yolo2:#ff4f9a;
+  --good:#2fd47a; --bad:#ff5a6a; --ms:#8e99b3; --gold:#ffd166; --aqua:#2de2c8;
+  --g-cnn:linear-gradient(135deg,#3aa0ff,#7c5cff); --g-yolo:linear-gradient(135deg,#ff8a3d,#ff4f9a);
+  --g-hero:linear-gradient(120deg,#3aa0ff 0%,#7c5cff 45%,#ff4f9a 100%);
+  --g-good:linear-gradient(135deg,#2fd47a,#2de2c8);
+  --serif:"Times New Roman",Times,Georgia,serif; --sans:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100vw;height:100vh;overflow:hidden;background:#05070f;color:var(--ink);font-family:var(--sans)}
+#viewport{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+#stage{width:1600px;height:900px;position:relative;flex:none;transform-origin:center center;overflow:hidden;border-radius:6px;
+  background:radial-gradient(1200px 700px at 85% -10%,rgba(124,92,255,.30),transparent 60%),radial-gradient(900px 600px at -10% 110%,rgba(58,160,255,.25),transparent 60%),linear-gradient(160deg,var(--bg1),var(--bg0))}
+.slide{position:absolute;inset:0;padding:70px 96px 80px;opacity:0;pointer-events:none;transform:translateX(60px);transition:opacity .7s ease,transform .8s cubic-bezier(.2,.7,.2,1)}
+.slide.active{opacity:1;pointer-events:auto;transform:none}
+.slide.left{transform:translateX(-60px)}
+/* entradas en cascada */
+.a{opacity:0;transform:translateY(28px);transition:opacity .7s ease,transform .8s cubic-bezier(.2,.7,.2,1);transition-delay:calc(var(--d,0)*110ms + 150ms)}
+.slide.active .a{opacity:1;transform:none}
+.slide.active .a.hold{opacity:0;transform:scale(.85)}
+.a.sl{transform:translateX(-40px)}.a.zm{transform:scale(.85)}
+.kick{font-size:15px;letter-spacing:.24em;text-transform:uppercase;font-weight:700;background:var(--g-hero);-webkit-background-clip:text;background-clip:text;color:transparent;margin-bottom:14px}
+h1{font-family:var(--serif);font-weight:700;font-size:78px;line-height:1.02;letter-spacing:-.01em}
+h2{font-family:var(--serif);font-weight:700;font-size:54px;line-height:1.08;max-width:1250px}
+.lead{font-size:26px;color:var(--ink2);margin-top:18px;max-width:1100px;line-height:1.35}
+.grad{background:var(--g-hero);-webkit-background-clip:text;background-clip:text;color:transparent}
+.bento{display:grid;gap:22px;position:absolute;left:96px;right:96px}
+.card{background:var(--card);border:1px solid var(--card-b);border-radius:26px;padding:28px 30px;position:relative;overflow:hidden;backdrop-filter:blur(6px);
+  transition:transform .35s cubic-bezier(.2,.7,.2,1),border-color .35s,box-shadow .35s}
+.card:hover{transform:translateY(-6px) scale(1.012);border-color:rgba(255,255,255,.28);box-shadow:0 22px 50px -18px rgba(124,92,255,.55)}
+.card .big{font-family:var(--serif);font-weight:700;font-size:76px;line-height:1}
+.card .cap{font-size:21px;color:var(--ink2);margin-top:12px;line-height:1.3}
+.card .tag{position:absolute;top:22px;right:24px;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink3);font-weight:700}
+.card.glow:before{content:"";position:absolute;inset:-40%;background:radial-gradient(closest-side,rgba(124,92,255,.22),transparent);animation:float 9s ease-in-out infinite}
+@keyframes float{50%{transform:translate(8%,6%)}}
+.ico{width:58px;height:58px;border-radius:16px;display:flex;align-items:center;justify-content:center;margin-bottom:18px}
+.ico svg{width:32px;height:32px}
+.cnn-g{background:var(--g-cnn)}.yolo-g{background:var(--g-yolo)}.good-g{background:var(--g-good)}.hero-g{background:var(--g-hero)}
+.foot{position:absolute;left:96px;bottom:78px;font-size:15px;color:var(--ink3)}
+.cite{font-size:15px;color:var(--ink3);font-style:italic}
+/* navegación */
+#nav{position:fixed;bottom:18px;right:22px;display:flex;gap:10px;align-items:center;z-index:10;font-size:14px;color:var(--ink2)}
+#nav button{width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:rgba(18,26,51,.8);color:var(--ink);font-size:18px;cursor:pointer;transition:all .25s}
+#nav button:hover{background:#7c5cff;border-color:#7c5cff;transform:scale(1.08)}
+#prog{position:fixed;top:0;left:0;height:4px;background:var(--g-hero);z-index:10;transition:width .5s}
+#dots{position:fixed;bottom:30px;left:50%;transform:translateX(-50%);display:flex;gap:8px;z-index:10}
+#dots i{width:9px;height:9px;border-radius:5px;background:rgba(255,255,255,.22);cursor:pointer;transition:all .3s}
+#dots i.on{width:28px;background:#7c5cff}
+#tip{position:fixed;pointer-events:none;z-index:50;background:#f3f6ff;color:#0b1020;font-size:14px;padding:9px 12px;border-radius:10px;opacity:0;transition:opacity .15s;max-width:300px;line-height:1.45;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+/* controles */
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.04);color:var(--ink2);border-radius:999px;padding:9px 16px;font-size:16px;cursor:pointer;transition:all .25s;font-family:var(--sans)}
+.chip:hover{border-color:#7c5cff;color:var(--ink);transform:translateY(-2px)}
+.chip.on{background:var(--g-hero);color:#fff;border-color:transparent}
+svg text{font-family:var(--sans);fill:var(--ink)}
+.axis text{fill:var(--ink3);font-size:15px}
+.gridl line{stroke:rgba(255,255,255,.08)}
+/* matrices */
+.cm{display:grid;grid-template-columns:110px 170px 170px;grid-template-rows:34px 170px 170px;gap:6px}
+.cm .h{font-size:15px;color:var(--ink3);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;line-height:1.2}
+.cm .c{border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:var(--serif);font-weight:700;font-size:44px;transition:background .6s,transform .3s,box-shadow .3s;cursor:default}
+.cm .c:hover{transform:scale(1.05);box-shadow:0 0 0 3px rgba(255,255,255,.5)}
+.cm .c small{font-family:var(--sans);font-size:15px;font-weight:500;opacity:.85;margin-top:4px}
+.ring-t{font-family:var(--serif);font-weight:700}
+.refs{columns:2;column-gap:56px;font-size:16.5px;line-height:1.45;color:var(--ink2)}
+.refs p{break-inside:avoid;margin-bottom:12px;padding-left:28px;text-indent:-28px}
+.refs i{color:var(--ink)}
+/* ilustración */
+.sway{transform-origin:50% 100%;animation:sway 6s ease-in-out infinite}
+@keyframes sway{50%{transform:rotate(2.2deg)}}
+.bob{animation:bob 5s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-10px)}}
+.pulse{animation:pulse 2.6s ease-in-out infinite;transform-origin:center;transform-box:fill-box}@keyframes pulse{50%{opacity:.35;transform:scale(1.25)}}
+.scan{animation:scan 3.2s ease-in-out infinite}@keyframes scan{0%,100%{transform:translateY(0)}50%{transform:translateY(150px)}}
+.spin{animation:spin 30s linear infinite;transform-origin:center;transform-box:fill-box}@keyframes spin{to{transform:rotate(360deg)}}
+.estatico *{transition:none!important;animation:none!important}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition-duration:.01s!important}}
+</style>
+</head>
+<body>
+<div id="prog"></div>
+<div id="viewport"><div id="stage">
+
+<!-- 1 · Portada -->
+<section class="slide" data-k="portada">
+  <svg class="a" style="--d:2;position:absolute;right:40px;top:60px" width="720" height="780" viewBox="0 0 720 780" aria-hidden="true">
+    <defs>
+      <linearGradient id="gl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2fd47a"/><stop offset="1" stop-color="#2de2c8"/></linearGradient>
+      <linearGradient id="gh" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3aa0ff"/><stop offset=".5" stop-color="#7c5cff"/><stop offset="1" stop-color="#ff4f9a"/></linearGradient>
+      <linearGradient id="gc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd166"/><stop offset="1" stop-color="#ff8a3d"/></linearGradient>
+    </defs>
+    <circle class="spin" cx="380" cy="380" r="300" fill="none" stroke="url(#gh)" stroke-width="2" stroke-dasharray="4 14" opacity=".55"/>
+    <circle cx="380" cy="380" r="220" fill="url(#gh)" opacity=".10"/>
+    <g class="sway"><path d="M380 740 C 378 600 384 470 380 250" stroke="url(#gl)" stroke-width="12" fill="none" stroke-linecap="round"/>
+      <path d="M380 560 C 300 520 230 470 180 380 C 270 420 330 470 380 520Z" fill="url(#gl)" opacity=".9"/>
+      <path d="M382 470 C 460 430 530 370 580 290 C 490 320 430 380 382 430Z" fill="url(#gl)" opacity=".85"/>
+      <path d="M380 650 C 470 620 540 580 600 520 C 510 535 440 575 380 615Z" fill="url(#gl)" opacity=".7"/>
+      <path d="M380 380 C 330 330 300 280 290 210 C 340 260 370 300 382 350Z" fill="url(#gl)" opacity=".8"/>
+      <ellipse cx="404" cy="330" rx="22" ry="62" fill="url(#gc)" transform="rotate(14 404 330)"/>
+      <path d="M380 250 l-14 -60 M380 250 l0 -70 M380 250 l14 -60" stroke="#ffd166" stroke-width="4" stroke-linecap="round"/></g>
+    <g class="bob"><rect x="70" y="80" width="230" height="170" rx="26" fill="rgba(18,26,51,.92)" stroke="url(#gh)" stroke-width="3"/>
+      <rect x="96" y="106" width="178" height="118" rx="12" fill="none" stroke="rgba(255,255,255,.25)" stroke-dasharray="6 6"/>
+      <circle cx="185" cy="165" r="34" fill="none" stroke="url(#gh)" stroke-width="5"/><circle cx="185" cy="165" r="13" fill="#3aa0ff"/>
+      <circle class="pulse" cx="270" cy="102" r="7" fill="#2fd47a"/>
+      <text x="185" y="285" text-anchor="middle" font-size="19" fill="#b9c3dd">captura en campo</text></g>
+    <rect class="scan" x="150" y="300" width="460" height="4" rx="2" fill="#2de2c8" opacity=".65"/>
+    <g class="bob" style="animation-delay:-2.5s"><rect x="470" y="610" width="210" height="96" rx="22" fill="rgba(18,26,51,.92)" stroke="rgba(255,255,255,.15)"/>
+      <circle cx="514" cy="645" r="14" fill="#2fd47a"/><path d="M507 645 l5 6 l10 -12" stroke="#0b1020" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+      <text x="540" y="652" font-size="22" font-weight="700">Good</text>
+      <circle cx="514" cy="680" r="14" fill="#ff5a6a"/><path d="M508 674 l12 12 M520 674 l-12 12" stroke="#0b1020" stroke-width="3.5" stroke-linecap="round"/>
+      <text x="540" y="687" font-size="22" font-weight="700">Bad</text></g>
+  </svg>
+  <div style="position:absolute;left:96px;top:150px;width:800px">
+    <p class="kick a" style="--d:0">From Field to Pixel · Etapa 1</p>
+    <h1 class="a" style="--d:1">Curación automática de la <span class="grad">calidad de imagen</span></h1>
+    <p class="lead a" style="--d:2">Seis clasificadores Good/Bad reentrenados con un protocolo reproducible y sin fuga.</p>
+    <div class="a" style="--d:3;display:flex;gap:46px;margin-top:56px">
+      <div><div class="big" style="font-family:var(--serif);font-weight:700;font-size:68px" data-to="18">0</div><div style="color:var(--ink3);font-size:17px;margin-top:8px">corridas</div></div>
+      <div><div class="big grad" style="font-family:var(--serif);font-weight:700;font-size:68px" data-to="6">0</div><div style="color:var(--ink3);font-size:17px;margin-top:8px">modelos</div></div>
+      <div><div class="big" style="font-family:var(--serif);font-weight:700;font-size:68px" data-to="3">0</div><div style="color:var(--ink3);font-size:17px;margin-top:8px">semillas</div></div>
+      <div><div class="big grad" style="font-family:var(--serif);font-weight:700;font-size:68px" data-to="8392" data-sep="1">0</div><div style="color:var(--ink3);font-size:17px;margin-top:8px">imágenes</div></div>
+    </div>
+    <p class="a" style="--d:5;margin-top:70px;font-size:21px"><b>Jesús Enrique Flores-Riera</b></p>
+    <p class="a" style="--d:5;color:var(--ink3);font-size:17px;margin-top:6px">11 de diciembre de 2026 · Respuesta a la revisión del manuscrito</p>
+  </div>
+</section>
+
+<!-- 2 · Problema -->
+<section class="slide" data-k="problema">
+  <p class="kick a" style="--d:0">Punto de partida</p>
+  <h2 class="a" style="--d:1">La Tabla 1 original no podía defenderse.</h2>
+  <div class="bento" style="top:290px;bottom:90px;grid-template-columns:1.25fr 1fr 1fr;grid-template-rows:1fr 1fr">
+    <div class="card glow a zm" style="--d:2;grid-row:span 2">
+      <div class="ico hero-g"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/></svg></div>
+      <div class="big grad" data-to="3">0</div><div class="cap">corridas distintas mezcladas en una sola tabla.</div>
+      <svg width="420" height="200" viewBox="0 0 420 200" style="margin-top:30px">
+        <g class="bob"><rect x="10" y="40" width="120" height="140" rx="14" fill="#3aa0ff" opacity=".8"/><text x="70" y="120" text-anchor="middle" font-size="22" font-weight="700">A</text></g>
+        <g class="bob" style="animation-delay:-1.6s"><rect x="150" y="20" width="120" height="160" rx="14" fill="#7c5cff" opacity=".8"/><text x="210" y="110" text-anchor="middle" font-size="22" font-weight="700">B</text></g>
+        <g class="bob" style="animation-delay:-3.2s"><rect x="290" y="60" width="120" height="120" rx="14" fill="#ff4f9a" opacity=".8"/><text x="350" y="130" text-anchor="middle" font-size="22" font-weight="700">C</text></g>
+      </svg>
+    </div>
+    <div class="card a zm" style="--d:3"><span class="tag">InceptionV3</span><div class="big" style="color:var(--bad)" data-to="0.502" data-dec="3">0</div><div class="cap">«Colapso» causado por un error de evaluación.</div></div>
+    <div class="card a zm" style="--d:4"><span class="tag">Xception</span><div class="big" style="color:var(--gold)"><span data-to="97.4" data-dec="1">0</span><span style="font-size:40px"> %</span></div><div class="cap">en test frente a 91,3 % en validación.</div></div>
+    <div class="card a zm" style="--d:5;grid-column:span 2;display:flex;align-items:center;gap:40px">
+      <div><div class="big" style="color:var(--bad)"><span data-to="67.6" data-dec="1">0</span><span style="font-size:40px"> %</span></div><div class="cap">del test con un gemelo en train a ≤ 2 s.</div></div>
+      <svg width="420" height="120" viewBox="0 0 420 120"><g fill="none" stroke-width="3">
+        <rect x="10" y="20" width="150" height="80" rx="12" stroke="#3aa0ff"/><text x="85" y="68" text-anchor="middle" font-size="18" stroke="none">train</text>
+        <rect x="260" y="20" width="150" height="80" rx="12" stroke="#ff5a6a"/><text x="335" y="68" text-anchor="middle" font-size="18" stroke="none">test</text>
+        <path d="M165 60 H255" stroke="#ff5a6a" stroke-dasharray="7 7"><animate attributeName="stroke-dashoffset" from="28" to="0" dur="1s" repeatCount="indefinite"/></path></g>
+        <text x="210" y="48" text-anchor="middle" font-size="15" fill="#ff5a6a">fuga</text></svg>
+    </div>
+  </div>
+</section>
+
+<!-- 3 · Fuga eliminada -->
+<section class="slide" data-k="fuga">
+  <p class="kick a" style="--d:0">Partición por grupos temporales de 10 min</p>
+  <h2 class="a" style="--d:1">La fuga entre particiones bajó de <span style="color:var(--bad)">68 %</span> a <span style="color:var(--good)">0,1 %</span>.</h2>
+  <div id="leak-rings" class="a" style="--d:2;position:absolute;left:96px;right:96px;top:330px;display:flex;justify-content:space-around"></div>
+  <p class="foot a" style="--d:6">Imágenes del robot en validación/test con una imagen de entrenamiento tomada a ≤ 2 s · 226 grupos temporales.</p>
+</section>
+
+<!-- 4 · Dataset -->
+<section class="slide" data-k="datos">
+  <p class="kick a" style="--d:0">Datos</p>
+  <h2 class="a" style="--d:1">8.392 imágenes balanceadas de robot y celular.</h2>
+  <div class="bento" style="top:290px;bottom:90px;grid-template-columns:1fr 1fr 1fr 1.3fr;grid-template-rows:1fr 1fr">
+    <div class="card a zm" style="--d:2"><span class="tag">Train</span><div class="big grad" data-to="6132" data-sep="1">0</div><div class="cap">73 % para aprender.</div></div>
+    <div class="card a zm" style="--d:3"><span class="tag">Validación</span><div class="big" style="color:var(--cnn)" data-to="1142" data-sep="1">0</div><div class="cap">Elige el checkpoint.</div></div>
+    <div class="card a zm" style="--d:4"><span class="tag">Test</span><div class="big" style="color:var(--yolo)" data-to="1118" data-sep="1">0</div><div class="cap">Nunca visto al entrenar.</div></div>
+    <div class="card a zm" style="--d:5;grid-row:span 2"><span class="tag">Test por fuente</span><svg id="donut" width="400" height="520" viewBox="0 0 400 520"></svg></div>
+    <div class="card a zm" style="--d:6;grid-column:span 3"><span class="tag">Cada partición · Bad = Good</span><svg id="splitbar" width="1000" height="200" viewBox="0 0 1000 200"></svg></div>
+  </div>
+</section>
+
+<!-- 5 · Protocolo -->
+<section class="slide" data-k="protocolo">
+  <p class="kick a" style="--d:0">Protocolo único</p>
+  <h2 class="a" style="--d:1">Un mismo script entrena, evalúa y escribe las tablas.</h2>
+  <svg id="pipeline" class="a" style="--d:2;position:absolute;left:96px;top:330px" width="1408" height="460" viewBox="0 0 1408 460"></svg>
+</section>
+
+<!-- 6 · Modelos -->
+<section class="slide" data-k="modelos">
+  <p class="kick a" style="--d:0">Arquitecturas evaluadas</p>
+  <h2 class="a" style="--d:1">Cuatro CNN clásicas frente a dos YOLO ligeros.</h2>
+  <div id="model-grid" class="bento" style="top:300px;bottom:100px;grid-template-columns:repeat(3,1fr);grid-template-rows:1fr 1fr"></div>
+</section>
+
+<!-- 7 · Resultado principal -->
+<section class="slide" data-k="principal">
+  <p class="kick a" style="--d:0">Resultado principal · exactitud en test</p>
+  <h2 class="a" style="--d:1">Los seis modelos convergen entre <span class="grad">94 % y 96 %</span>.</h2>
+  <div class="a" style="--d:2;position:absolute;left:96px;top:270px;display:flex;gap:30px;font-size:17px;color:var(--ink2)">
+    <span>○ Manuscrito (1 corrida)</span><span style="color:var(--cnn)">● CNN · media ± DE de 3 semillas</span><span style="color:var(--yolo)">● YOLO</span><span>· cada semilla</span></div>
+  <svg id="dumbbell" class="a" style="--d:3;position:absolute;left:96px;top:310px" width="1408" height="520" viewBox="0 0 1408 520"></svg>
+</section>
+
+<!-- 8 · Anillos por modelo -->
+<section class="slide" data-k="anillos">
+  <p class="kick a" style="--d:0">Media de 3 semillas · test n = 1.118</p>
+  <h2 class="a" style="--d:1">Xception lidera, pero por menos de un punto.</h2>
+  <div id="rings" class="a" style="--d:2;position:absolute;left:96px;right:96px;top:300px;display:flex;justify-content:space-between"></div>
+  <p class="foot a" style="--d:5">Anillo = exactitud media; ± desviación estándar entre semillas (CV 0,05–0,76 %).</p>
+</section>
+
+<!-- 9 · Matrices -->
+<section class="slide" data-k="matrices">
+  <p class="kick a" style="--d:0">Figura 2 · matrices de confusión</p>
+  <h2 class="a" style="--d:1" id="cm-title">Antes y ahora: el tipo de error cambió.</h2>
+  <div class="a" style="--d:2;position:absolute;left:96px;top:250px;display:flex;gap:28px;align-items:center">
+    <div class="chips" id="cm-models"></div><div class="chips" id="cm-seeds"></div></div>
+  <div class="a" style="--d:3;position:absolute;left:96px;top:330px;display:flex;gap:70px;align-items:flex-start">
+    <div><p style="font-family:var(--serif);font-size:26px;font-weight:700;margin-bottom:10px">Manuscrito <span style="font-size:16px;color:var(--ink3);font-family:var(--sans)">n = 1.194</span></p><div class="cm" id="cm-a"></div></div>
+    <div><p style="font-family:var(--serif);font-size:26px;font-weight:700;margin-bottom:10px">Ahora <span style="font-size:16px;color:var(--ink3);font-family:var(--sans)" id="cm-b-n"></span></p><div class="cm" id="cm-b"></div></div>
+    <div id="cm-side" style="width:330px;padding-top:60px"></div>
+  </div>
+</section>
+
+<!-- 10 · Tipo de error -->
+<section class="slide" data-k="errores">
+  <p class="kick a" style="--d:0">Errores en test · media de 3 semillas</p>
+  <h2 class="a" style="--d:1">Ahora domina el error <span style="color:var(--bad)">Bad → Good</span>.</h2>
+  <svg id="errbars" class="a" style="--d:2;position:absolute;left:96px;top:290px" width="1408" height="500" viewBox="0 0 1408 500"></svg>
+  <p class="foot a" style="--d:5">Bad → Good: imagen mala que pasaría a la Etapa 2. Good → Bad: imagen buena descartada.</p>
+</section>
+
+<!-- 11 · Curvas -->
+<section class="slide" data-k="curvas">
+  <p class="kick a" style="--d:0">Dinámica de entrenamiento</p>
+  <h2 class="a" style="--d:1">El early stopping corta entre la época 4 y la 12.</h2>
+  <div class="a" style="--d:2;position:absolute;left:96px;top:250px;display:flex;gap:26px;align-items:center;flex-wrap:wrap;width:1408px">
+    <div class="chips" id="cv-models"></div><div class="chips" id="cv-seeds"></div><div class="chips" id="cv-metric"></div></div>
+  <svg id="curves" class="a" style="--d:3;position:absolute;left:96px;top:330px" width="1408" height="470" viewBox="0 0 1408 470"></svg>
+  <p class="foot" id="cv-note"></p>
+</section>
+
+<!-- 12 · Por fuente -->
+<section class="slide" data-k="fuente">
+  <p class="kick a" style="--d:0">Lo que preguntará un revisor</p>
+  <h2 class="a" style="--d:1">El robot 2025 infla el global; el robot 2024 es la medida honesta.</h2>
+  <svg id="subgroups" class="a" style="--d:2;position:absolute;left:96px;top:300px" width="1408" height="520" viewBox="0 0 1408 520"></svg>
+</section>
+
+<!-- 13 · Confusión fecha-clase -->
+<section class="slide" data-k="fecha">
+  <p class="kick a" style="--d:0">Limitación a declarar</p>
+  <h2 class="a" style="--d:1">En 2025 cada día de captura tiene una sola clase.</h2>
+  <svg id="datebars" class="a" style="--d:2;position:absolute;left:96px;top:290px" width="1408" height="520" viewBox="0 0 1408 520"></svg>
+</section>
+
+<!-- 14 · Val vs test -->
+<section class="slide" data-k="gap">
+  <p class="kick a" style="--d:0">Coherencia</p>
+  <h2 class="a" style="--d:1">Todos suben ~5 puntos de validación a test, por igual.</h2>
+  <svg id="gapchart" class="a" style="--d:2;position:absolute;left:96px;top:300px" width="1408" height="500" viewBox="0 0 1408 500"></svg>
+</section>
+
+<!-- 15 · Energía -->
+<section class="slide" data-k="energia">
+  <p class="kick a" style="--d:0">Costo computacional · CodeCarbon</p>
+  <h2 class="a" style="--d:1">Las 18 corridas consumieron apenas <span class="grad"><span data-to="1.23" data-dec="2">0</span> kWh</span>.</h2>
+  <div class="bento" style="top:300px;bottom:90px;grid-template-columns:1.6fr 1fr;grid-template-rows:1fr 1fr">
+    <div class="card a zm" style="--d:2;grid-row:span 2"><span class="tag">g CO₂ por época</span><svg id="co2" width="800" height="460" viewBox="0 0 800 460"></svg></div>
+    <div class="card a zm" style="--d:3"><span class="tag">Inferencia</span><div class="big grad"><span data-to="33" >0</span>–<span data-to="66">0</span></div><div class="cap">ms por imagen en GPU.</div></div>
+    <div class="card a zm" style="--d:4"><span class="tag">Más eficiente</span><div class="big" style="color:var(--yolo)"><span data-to="1.28" data-dec="2">0</span> g</div><div class="cap">CO₂ por época con YOLOv8n-cls.</div></div>
+  </div>
+</section>
+
+<!-- 16 · Reproducible -->
+<section class="slide" data-k="repro">
+  <p class="kick a" style="--d:0">Reproducibilidad</p>
+  <h2 class="a" style="--d:1">Cualquier PC puede repetir el experimento completo.</h2>
+  <div class="bento" style="top:290px;bottom:90px;grid-template-columns:repeat(4,1fr);grid-template-rows:1fr 1fr">
+    <div class="card glow a zm" style="--d:2;grid-column:span 2;grid-row:span 2">
+      <div class="ico hero-g"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></div>
+      <div class="big grad"><span data-to="0">0</span> fallas</div><div class="cap">Supervisor con reintentos y reanudación por época.</div>
+      <svg width="560" height="235" viewBox="0 0 560 235" style="margin-top:20px" id="runs-grid"></svg>
+    </div>
+    <div class="card a zm" style="--d:3"><div class="ico good-g"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h10"/></svg></div><div class="cap" style="margin-top:0">Dataset verificado con SHA-256.</div></div>
+    <div class="card a zm" style="--d:4"><div class="ico cnn-g"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h6v6H9z"/></svg></div><div class="cap" style="margin-top:0">Entorno congelado en requirements-lock.txt.</div></div>
+    <div class="card a zm" style="--d:5"><div class="ico yolo-g"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="12" r="2.5"/><path d="M6 8.5v7M8 7l8 4"/></svg></div><div class="cap" style="margin-top:0">Resultados subidos a GitHub tras cada corrida.</div></div>
+    <div class="card a zm" style="--d:6"><div class="ico hero-g"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/></svg></div><div class="cap" style="margin-top:0">Guía paso a paso en REPRODUCIR.md.</div></div>
+  </div>
+</section>
+
+<!-- 17 · Recomendaciones -->
+<section class="slide" data-k="reco">
+  <p class="kick a" style="--d:0">Cambios para el manuscrito</p>
+  <h2 class="a" style="--d:1">Cuatro ajustes cierran la respuesta a la revisión.</h2>
+  <div class="bento" style="top:290px;bottom:90px;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr">
+    <div class="card a zm" style="--d:2"><div class="ico cnn-g"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/></svg></div><div class="big" style="font-size:40px">Tabla 1 y S2</div><div class="cap">Media ± DE de 3 semillas y cada corrida.</div></div>
+    <div class="card a zm" style="--d:3"><div class="ico good-g"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></div><div class="big" style="font-size:40px">Desglose por fuente</div><div class="cap">Robot 2024, robot 2025 y celular, con IC 95 %.</div></div>
+    <div class="card a zm" style="--d:4"><div class="ico yolo-g"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M5 5l14 14M19 5L5 19"/></svg></div><div class="big" style="font-size:40px">Discusión</div><div class="cap">Retirar el colapso de InceptionV3 y el 97,4 % de Xception.</div></div>
+    <div class="card a zm" style="--d:5"><div class="ico hero-g"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M12 3v18M3 12h18"/></svg></div><div class="big" style="font-size:40px">Métodos §2.5</div><div class="cap">Partición por grupos, resolución nativa y scheduler.</div></div>
+  </div>
+</section>
+
+<!-- 18 · Referencias -->
+<section class="slide" data-k="refs">
+  <p class="kick a" style="--d:0">Referencias · APA 7.ª ed.</p>
+  <div class="refs a" style="--d:1;margin-top:20px">
+    <p>Chollet, F. (2017). Xception: Deep learning with depthwise separable convolutions. En <i>Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition</i> (pp. 1251–1258). https://doi.org/10.1109/CVPR.2017.195</p>
+    <p>CodeCarbon. (s. f.). <i>CodeCarbon</i> (Versión 3.3.3) [Software]. https://github.com/mlco2/codecarbon</p>
+    <p>Deng, J., Dong, W., Socher, R., Li, L.-J., Li, K., &amp; Fei-Fei, L. (2009). ImageNet: A large-scale hierarchical image database. En <i>2009 IEEE Conference on Computer Vision and Pattern Recognition</i> (pp. 248–255). https://doi.org/10.1109/CVPR.2009.5206848</p>
+    <p>Efron, B., &amp; Tibshirani, R. J. (1993). <i>An introduction to the bootstrap</i>. Chapman &amp; Hall.</p>
+    <p>He, K., Zhang, X., Ren, S., &amp; Sun, J. (2016). Deep residual learning for image recognition. En <i>Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition</i> (pp. 770–778). https://doi.org/10.1109/CVPR.2016.90</p>
+    <p>Huang, G., Liu, Z., van der Maaten, L., &amp; Weinberger, K. Q. (2017). Densely connected convolutional networks. En <i>Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition</i> (pp. 4700–4708). https://doi.org/10.1109/CVPR.2017.243</p>
+    <p>Jocher, G., Chaurasia, A., &amp; Qiu, J. (2023). <i>Ultralytics YOLOv8</i> (Versión 8.0.0) [Software]. https://github.com/ultralytics/ultralytics</p>
+    <p>Jocher, G., &amp; Qiu, J. (2024). <i>Ultralytics YOLO11</i> (Versión 11.0.0) [Software]. https://github.com/ultralytics/ultralytics</p>
+    <p>Loshchilov, I., &amp; Hutter, F. (2019). Decoupled weight decay regularization. En <i>International Conference on Learning Representations</i>.</p>
+    <p>Paszke, A., Gross, S., Massa, F., Lerer, A., Bradbury, J., Chanan, G., … Chintala, S. (2019). PyTorch: An imperative style, high-performance deep learning library. En <i>Advances in Neural Information Processing Systems, 32</i> (pp. 8024–8035).</p>
+    <p>Pedregosa, F., Varoquaux, G., Gramfort, A., Michel, V., Thirion, B., Grisel, O., … Duchesnay, É. (2011). Scikit-learn: Machine learning in Python. <i>Journal of Machine Learning Research, 12</i>, 2825–2830.</p>
+    <p>Szegedy, C., Vanhoucke, V., Ioffe, S., Shlens, J., &amp; Wojna, Z. (2016). Rethinking the Inception architecture for computer vision. En <i>Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition</i> (pp. 2818–2826). https://doi.org/10.1109/CVPR.2016.308</p>
+    <p>Wightman, R. (2019). <i>PyTorch image models</i> [Software]. GitHub. https://github.com/huggingface/pytorch-image-models</p>
+  </div>
+</section>
+
+</div></div>
+<div id="dots"></div>
+<div id="nav"><span id="count"></span><button id="prev" aria-label="Anterior">‹</button><button id="next" aria-label="Siguiente">›</button><button id="fs" aria-label="Pantalla completa" title="Pantalla completa (F)">⤢</button></div>
+<div id="tip" role="tooltip"></div>
+
+<script>
+const D=/*__DATOS__*/null;
+const $=s=>document.querySelector(s),NS="http://www.w3.org/2000/svg";
+const N=D.nombres,M=D.modelos,R=D.resumen,isY=m=>m.startsWith("yolo");
+const C1=m=>isY(m)?"#ff8a3d":"#3aa0ff",C2=m=>isY(m)?"#ff4f9a":"#7c5cff";
+const f=(x,d=3)=>x.toFixed(d).replace(".",","),pc=(x,d=1)=>(100*x).toFixed(d).replace(".",",")+" %",fint=x=>String(Math.round(x)).replace(/\B(?=(\d{3})+(?!\d))/g,".");
+const runs=m=>D.corridas.filter(c=>c.model===m);
+function el(t,a={},p){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e}
+function tx(p,x,y,s,a={}){const t=el("text",Object.assign({x,y},a),p);t.textContent=s;return t}
+function grad(svg,id,a,b,vert){let d=svg.querySelector("defs")||el("defs",{},svg);const g=el("linearGradient",{id,x1:0,y1:0,x2:vert?0:1,y2:vert?1:0},d);el("stop",{offset:0,"stop-color":a},g);el("stop",{offset:1,"stop-color":b},g);return `url(#${id})`}
+const tip=$("#tip");
+function tipOn(e,h){tip.innerHTML=h;tip.style.opacity=1;const r=tip.getBoundingClientRect();let x=e.clientX+16,y=e.clientY+16;if(x+r.width>innerWidth-8)x=e.clientX-r.width-16;if(y+r.height>innerHeight-8)y=e.clientY-r.height-16;tip.style.left=x+"px";tip.style.top=y+"px"}
+function hov(n,h){n.style.cursor="pointer";n.addEventListener("mousemove",e=>tipOn(e,typeof h==="function"?h():h));n.addEventListener("mouseleave",()=>tip.style.opacity=0)}
+const later=(fn,ms)=>setTimeout(fn,ms);
+const EST=location.search.includes("estatico");
+function anim(node,attrs,ms,delay=0,ease="cubic-bezier(.2,.7,.2,1)"){later(()=>{node.style.transition=`all ${ms}ms ${ease}`;for(const k in attrs)node.setAttribute(k,attrs[k])},delay+30)}
+function chips(id,items,pick,init){const c=$(id);c.innerHTML="";const bs=[];items.forEach(([v,l])=>{const b=document.createElement("button");b.className="chip"+(v===init?" on":"");b.textContent=l;b.onclick=()=>{bs.forEach(x=>x.classList.remove("on"));b.classList.add("on");pick(v)};c.appendChild(b);bs.push(b)})}
+
+/* ---------- escenario 16:9 ---------- */
+if(location.search.includes("estatico"))document.body.classList.add("estatico");
+const stage=$("#stage");function fit(){const s=Math.min(innerWidth/1600,innerHeight/900);stage.style.transform=`scale(${s})`}addEventListener("resize",fit);fit();
+
+/* ---------- contadores ---------- */
+function counters(sl){sl.querySelectorAll("[data-to]").forEach(n=>{const T=+n.dataset.to,dec=+(n.dataset.dec||0),t0=performance.now()+250;n.textContent=dec?f(0,dec):"0";
+ const st=t=>{const p=EST?1:Math.max(0,Math.min(1,(t-t0)/1500)),v=T*(1-Math.pow(1-p,3));n.textContent=dec?f(v,dec):(n.dataset.sep?fint(v):Math.round(v));if(p<1)requestAnimationFrame(st)};EST?st(0):requestAnimationFrame(st)})}
+
+/* ---------- anillo ---------- */
+function ring(parent,{size=230,val,show,max=1,c1,c2,label,sub,dec=1,suffix=" %",scale=100,delay=0,stroke=18,hover}){
+ const w=document.createElement("div");w.style.cssText="display:flex;flex-direction:column;align-items:center;transition:transform .3s";w.onmouseenter=()=>w.style.transform="translateY(-8px)";w.onmouseleave=()=>w.style.transform="";
+ const s=el("svg",{width:size,height:size,viewBox:`0 0 ${size} ${size}`});w.appendChild(s);const r=size/2-stroke,cx=size/2,L=2*Math.PI*r;
+ const id="rg"+Math.random().toString(36).slice(2);const g=grad(s,id,c1,c2);
+ el("circle",{cx,cy:cx,r,fill:"none",stroke:"rgba(255,255,255,.08)","stroke-width":stroke},s);
+ const arc=el("circle",{cx,cy:cx,r,fill:"none",stroke:g,"stroke-width":stroke,"stroke-linecap":"round","stroke-dasharray":L,"stroke-dashoffset":L,transform:`rotate(-90 ${cx} ${cx})`},s);
+ const t=tx(s,cx,cx+12,"0",{"text-anchor":"middle","font-size":size*.2,class:"ring-t",style:"font-family:var(--serif)"});
+ anim(arc,{"stroke-dashoffset":L*(1-Math.min(val/max,1))},1500,delay);
+ const t0=performance.now()+delay;const st=tt=>{const p=EST?1:Math.max(0,Math.min(1,(tt-t0)/1500)),v=(show??val)*scale*(1-Math.pow(1-p,3));t.textContent=v.toFixed(dec).replace(".",",")+suffix;if(p<1)requestAnimationFrame(st)};EST?st(0):requestAnimationFrame(st);
+ const l=document.createElement("div");l.style.cssText="font-family:var(--serif);font-weight:700;font-size:24px;margin-top:14px;text-align:center";l.textContent=label;w.appendChild(l);
+ if(sub){const u=document.createElement("div");u.style.cssText="font-size:16px;color:var(--ink3);margin-top:4px;text-align:center";u.innerHTML=sub;w.appendChild(u)}
+ if(hover)hov(w,hover);parent.appendChild(w);return w}
+
+/* ---------- diapositivas ---------- */
+const build={
+portada(){},problema(){},
+fuga(){const c=$("#leak-rings");c.innerHTML="";const A=D.auditoria;
+ [["Validación · antes",A.fuga_antes.val["<= 2 s"],"#ff5a6a","#ff8a3d"],["Test · antes",A.fuga_antes.test["<= 2 s"],"#ff5a6a","#ff8a3d"],["Validación · ahora",A.fuga_despues.val["<= 2 s"],"#2fd47a","#2de2c8"],["Test · ahora",A.fuga_despues.test["<= 2 s"],"#2fd47a","#2de2c8"]]
+ .forEach(([l,v,a,b],i)=>ring(c,{size:260,val:Math.max(v/100,.004),show:v/100,c1:a,c2:b,label:l,delay:i*200,scale:100,hover:`<b>${l}</b><br>${String(v).replace(".",",")} % con un vecino de train a ≤ 2 s`}))},
+datos(){const s=$("#donut");s.innerHTML="";const parts=[["Robot 2025",743,"#7c5cff","#3aa0ff"],["Robot 2024",325,"#ff8a3d","#ff4f9a"],["Celular",50,"#2fd47a","#2de2c8"]],tot=1118,cx=200,cy=200,r=140,L=2*Math.PI*r;let acc=0;
+ el("circle",{cx,cy,r,fill:"none",stroke:"rgba(255,255,255,.06)","stroke-width":46},s);
+ parts.forEach(([l,v,a,b],i)=>{const g=grad(s,"dn"+i,a,b);const seg=el("circle",{cx,cy,r,fill:"none",stroke:g,"stroke-width":46,"stroke-dasharray":`0 ${L}`,transform:`rotate(${-90+acc/tot*360} ${cx} ${cy})`},s);anim(seg,{"stroke-dasharray":`${Math.max(v/tot*L-4,2)} ${L}`},1200,250+i*250);acc+=v;hov(seg,`<b>${l}</b><br>${v} imágenes de test (${pc(v/tot)})`);
+  const y=390+i*42;el("rect",{x:40,y:y-16,width:20,height:20,rx:6,fill:g},s);tx(s,72,y,`${l}`,{"font-size":19});tx(s,360,y,`${v}`,{"font-size":19,"text-anchor":"end","font-weight":700})});
+ tx(s,cx,cy-4,"1.118",{"text-anchor":"middle","font-size":44,"font-weight":700,style:"font-family:var(--serif)"});tx(s,cx,cy+28,"imágenes de test",{"text-anchor":"middle","font-size":16,fill:"#7f8bab"});
+ const b=$("#splitbar");b.innerHTML="";const sp=[["Train",6132],["Validación",1142],["Test",1118]],mx=6132,gB=grad(b,"sb1","#ff5a6a","#ff8a3d"),gG=grad(b,"sb2","#2fd47a","#2de2c8");
+ sp.forEach(([l,v],i)=>{const y=30+i*56,w=v/mx*600;tx(b,0,y+24,l,{"font-size":19});const r1=el("rect",{x:140,y,width:0,height:36,rx:8,fill:gB},b),r2=el("rect",{x:140,y,width:0,height:36,rx:8,fill:gG},b);
+  anim(r1,{width:w/2-2},1100,300+i*150);anim(r2,{x:140+w/2+2,width:w/2-2},1100,300+i*150);tx(b,150+w+14,y+25,fint(v),{"font-size":19,"font-weight":700});
+  hov(r1,`<b>${l} · Bad</b><br>${fint(v/2)} imágenes`);hov(r2,`<b>${l} · Good</b><br>${fint(v/2)} imágenes`)});
+ tx(b,140,196,"■ Bad   ",{"font-size":15,fill:"#ff8a3d"});tx(b,220,196,"■ Good",{"font-size":15,fill:"#2de2c8"})},
+protocolo(){const s=$("#pipeline");s.innerHTML="";const st=[["Partición","grupos de 10 min","M4 6h16M4 12h10M4 18h16"],["Entrenamiento","AdamW · lr 1e-4 · batch 32","M12 3v18M5 10l7-7 7 7"],["Early stopping","paciencia 3 · máx. 25 épocas","M6 6h12v12H6z"],["Checkpoint","máxima val accuracy","M5 12l4 4 10-10"],["Evaluación","test + IC 95 % bootstrap","M4 20V10M10 20V4M16 20v-7"],["Tablas","media ± DE · 3 semillas","M3 5h18v14H3zM3 10h18M9 5v14"]];
+ const n=st.length,gap=1408/n,y=150;const line=el("path",{d:`M${gap/2} ${y} H${1408-gap/2}`,stroke:grad(s,"pl","#3aa0ff","#ff4f9a"),"stroke-width":5,fill:"none","stroke-dasharray":1300,"stroke-dashoffset":1300},s);anim(line,{"stroke-dashoffset":0},1800,200);
+ st.forEach(([t,sub,p],i)=>{const x=gap/2+i*gap,g=el("g",{opacity:0,transform:`translate(0 30)`},s);anim(g,{opacity:1,transform:"translate(0 0)"},700,300+i*220);
+  el("circle",{cx:x,cy:y,r:70,fill:"#121a33",stroke:grad(s,"pc"+i,i<3?"#3aa0ff":"#7c5cff",i<3?"#7c5cff":"#ff4f9a"),"stroke-width":5},g);
+  const ic=el("path",{d:p,stroke:"#fff","stroke-width":2.4,fill:"none","stroke-linecap":"round","stroke-linejoin":"round",transform:`translate(${x-30} ${y-30}) scale(2.5)`},g);
+  tx(g,x,y+120,t,{"text-anchor":"middle","font-size":26,"font-weight":700,style:"font-family:var(--serif)"});tx(g,x,y+152,sub,{"text-anchor":"middle","font-size":17,fill:"#b9c3dd"});
+  const pul=el("circle",{cx:x,cy:y,r:70,fill:"none",stroke:"#fff","stroke-width":2,opacity:.0,class:"pulse",style:`animation-delay:${i*.4}s`},g)});
+ tx(s,704,y+250,"Resolución nativa: 224 px (ResNet, DenseNet, YOLO) · 299 px (Inception, Xception) · pesos ImageNet",{"text-anchor":"middle","font-size":18,fill:"#7f8bab"})},
+modelos(){const g=$("#model-grid");g.innerHTML="";const info={resnet50:["224 px","He et al., 2016"],densenet201:["224 px","Huang et al., 2017"],inceptionv3:["299 px","Szegedy et al., 2016"],xception:["299 px","Chollet, 2017"],yolov8n_cls:["224 px","Jocher et al., 2023"],yolo11n_cls:["224 px","Jocher & Qiu, 2024"]};
+ M.forEach((m,i)=>{const d=document.createElement("div");d.className="card a zm";d.style.setProperty("--d",2+i);d.innerHTML=`<span class="tag">${isY(m)?"YOLO":"CNN"} · ${info[m][0]}</span><div class="ico ${isY(m)?"yolo-g":"cnn-g"}"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2">${isY(m)?'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>':'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>'}</svg></div><div class="big" style="font-size:44px">${N[m]}</div><div class="cap"><span style="font-family:var(--serif);font-weight:700;font-size:30px;color:${C1(m)}">${pc(R[m].test[0])}</span> en test</div><div class="cite" style="margin-top:10px">(${info[m][1]})</div>`;
+  hov(d,`<b>${N[m]}</b><br>Test ${pc(R[m].test[0])} ± ${(100*R[m].test[1]).toFixed(1).replace(".",",")}<br>Validación ${pc(R[m].val[0])}<br>${f(R[m].epochs[0],1)} épocas de media`);g.appendChild(d)});
+ g.querySelectorAll(".a").forEach(n=>n.classList.add("hold"));requestAnimationFrame(()=>requestAnimationFrame(()=>g.querySelectorAll(".a").forEach(n=>n.classList.remove("hold"))))},
+principal(){const s=$("#dumbbell");s.innerHTML="";const L=230,W=1408,x0=.87,x1=.99,rowH=76,T=10,X=v=>L+(v-x0)/(x1-x0)*(W-L-120);
+ const gg=el("g",{class:"gridl"},s),ax=el("g",{class:"axis"},s);for(let v=.87;v<=.9901;v+=.02){el("line",{x1:X(v),x2:X(v),y1:T,y2:T+rowH*6},gg);tx(ax,X(v),T+rowH*6+28,pc(v,0),{"text-anchor":"middle"})}
+ M.forEach((m,i)=>{const y=T+rowH*i+rowH/2,ms=D.manuscrito[m],r=R[m],g=grad(s,"db"+i,C1(m),C2(m));
+  tx(s,L-24,y+8,N[m],{"text-anchor":"end","font-size":24,"font-weight":700,style:"font-family:var(--serif)"});
+  const ln=el("line",{x1:X(ms.acc),x2:X(ms.acc),y1:y,y2:y,stroke:"#8e99b3","stroke-width":3,"stroke-dasharray":"4 6"},s);
+  const sd=el("rect",{x:X(r.test[0]),y:y-8,width:0,height:16,rx:8,fill:g,opacity:.35},s);
+  el("circle",{cx:X(ms.acc),cy:y,r:11,fill:"#121a33",stroke:"#8e99b3","stroke-width":3.5},s);
+  runs(m).forEach((rn,k)=>{const c=el("circle",{cx:X(rn.test),cy:y+22,r:0,fill:"#b9c3dd"},s);anim(c,{r:4},400,1300+k*80)});
+  const dot=el("circle",{cx:X(ms.acc),cy:y,r:15,fill:g,stroke:"#0b1020","stroke-width":3},s);
+  const d=r.test[0]-ms.acc,lab=tx(s,X(Math.max(r.test[0],ms.acc))+30,y+8,`${pc(r.test[0])}   ${d>=0?"+":"−"}${Math.abs(100*d).toFixed(1).replace(".",",")} pts`,{"font-size":20,"font-weight":700,opacity:0,fill:d>=0?"#2fd47a":"#ff5a6a"});
+  anim(dot,{cx:X(r.test[0])},1300,200+i*130);anim(ln,{x2:X(r.test[0])},1300,200+i*130);anim(sd,{x:X(r.test[0]-r.test[1]),width:X(r.test[0]+r.test[1])-X(r.test[0]-r.test[1])},700,1300+i*80);anim(lab,{opacity:1},500,1200+i*130);
+  if(ms.acc_figura)tx(s,X(x0)+6,y-20,`◄ Figura 2: ${pc(ms.acc_figura)} (colapso)`,{"font-size":15,fill:"#ff5a6a"});
+  if(ms.val_max)tx(s,X(ms.acc)-10,y-24,`validación máx. ${pc(ms.val_max)}`,{"font-size":15,fill:"#ffd166","text-anchor":"end"});
+  const hit=el("rect",{x:0,y:y-rowH/2,width:W,height:rowH,fill:"transparent"},s);
+  hov(hit,()=>`<b>${N[m]}</b><br>Manuscrito: ${pc(ms.acc)}${ms.acc_figura?` (figura ${pc(ms.acc_figura)})`:""}<br>Ahora: ${pc(r.test[0])} ± ${(100*r.test[1]).toFixed(1).replace(".",",")}<br>Semillas: ${runs(m).map(x=>pc(x.test)).join(" · ")}`)})},
+anillos(){const c=$("#rings");c.innerHTML="";M.forEach((m,i)=>{const r=R[m];ring(c,{size:200,val:r.test[0],max:1,c1:C1(m),c2:C2(m),label:N[m],sub:`± ${(100*r.test[1]).toFixed(1).replace(".",",")} · F1 ${f(r.f1[0])}<br>κ ${f(r.kappa[0])} · AUC ${f(r.auc[0])}`,delay:i*160,stroke:16,
+ hover:`<b>${N[m]}</b><br>Exactitud ${pc(r.test[0])} ± ${(100*r.test[1]).toFixed(2).replace(".",",")}<br>F1 macro ${f(r.f1[0])}<br>Kappa ${f(r.kappa[0])} · MCC ${f(r.mcc[0])}<br>ROC-AUC ${f(r.auc[0])}<br>CV entre semillas ${f(r.cv_test,2)} %`})})},
+matrices(){updateCM()},
+errores(){const s=$("#errbars");s.innerHTML="";const W=1408,L=230,rowH=72,T=34,mx=100,X=v=>v/mx*(W-L-160)/2;const mid=L+(W-L-160)/2+40;
+ const gB=grad(s,"eb","#ff8a3d","#ff5a6a"),gG=grad(s,"eg","#3aa0ff","#7c5cff");
+ tx(s,mid-20,16,"◄ Bad → Good",{"text-anchor":"end","font-size":18,fill:"#ff5a6a","font-weight":700});tx(s,mid+20,16,"Good → Bad ►",{"font-size":18,fill:"#3aa0ff","font-weight":700});
+ M.forEach((m,i)=>{const y=T+rowH*i+12,ms=D.manuscrito[m].cm,now=R[m].cm_sum.map(r=>r.map(v=>v/3)),msF=ms[0][1]*1118/1194,msG=ms[1][0]*1118/1194;
+  tx(s,L-24,y+36,N[m],{"text-anchor":"end","font-size":24,"font-weight":700,style:"font-family:var(--serif)"});
+  const clip=v=>Math.min(v,mx);
+  const a1=el("rect",{x:mid-8,y,width:0,height:24,rx:6,fill:gB},s),a2=el("rect",{x:mid+8,y,width:0,height:24,rx:6,fill:gG},s);
+  const b1=el("rect",{x:mid-8,y:y+30,width:0,height:16,rx:5,fill:"none",stroke:"#8e99b3","stroke-width":2,"stroke-dasharray":"4 3"},s),b2=el("rect",{x:mid+8,y:y+30,width:0,height:16,rx:5,fill:"none",stroke:"#8e99b3","stroke-width":2,"stroke-dasharray":"4 3"},s);
+  anim(a1,{x:mid-8-X(clip(now[0][1])),width:X(clip(now[0][1]))},1000,200+i*110);anim(a2,{width:X(clip(now[1][0]))},1000,200+i*110);
+  anim(b1,{x:mid-8-X(clip(msF)),width:X(clip(msF))},1000,500+i*110);anim(b2,{width:X(clip(msG))},1000,500+i*110);
+  const t1=tx(s,mid-16-X(clip(now[0][1]))-8,y+19,f(now[0][1],0),{"text-anchor":"end","font-size":18,"font-weight":700,opacity:0}),t2=tx(s,mid+16+X(clip(now[1][0]))+8,y+19,f(now[1][0],0),{"font-size":18,"font-weight":700,opacity:0});anim(t1,{opacity:1},400,1100);anim(t2,{opacity:1},400,1100);
+  if(msG>mx)tx(s,mid+16+X(mx)+8,y+43,`manuscrito ${fint(msG)} ►`,{"font-size":14,fill:"#8e99b3"});
+  hov(el("rect",{x:0,y:y-6,width:W,height:rowH-4,fill:"transparent"},s),`<b>${N[m]}</b><br>Ahora (media/semilla): Bad→Good ${f(now[0][1],1)} · Good→Bad ${f(now[1][0],1)}<br>Manuscrito (escalado a n = 1.118): Bad→Good ${f(msF,0)} · Good→Bad ${f(msG,0)}`)});
+ el("line",{x1:mid,x2:mid,y1:T-6,y2:T+rowH*6-14,stroke:"rgba(255,255,255,.25)"},s);
+ tx(s,W-10,T+rowH*6+6,"Barra llena = ahora · contorno = manuscrito (escalado a 1.118)",{"text-anchor":"end","font-size":15,fill:"#7f8bab"})},
+curvas(){drawCurves()},
+fuente(){const s=$("#subgroups");s.innerHTML="";const W=1380,T=56,rowH=64,gap=70,L=210,pw=(W-L-gap*2)/3,x0=.6,x1=1;
+ const lbl={robot2024:"Robot 2024 · n = 325",robot2025:"Robot 2025 · n = 743",phone:"Celular · n = 50"};
+ M.forEach((m,i)=>tx(s,L-22,T+rowH*i+rowH/2+8,N[m],{"text-anchor":"end","font-size":22,"font-weight":700,style:"font-family:var(--serif)"}));
+ D.subgrupos.forEach((g,k)=>{const ox=L+k*(pw+gap),X=v=>ox+(v-x0)/(x1-x0)*pw;
+  el("rect",{x:ox-14,y:T-16,width:pw+28,height:rowH*6+28,rx:20,fill:"rgba(255,255,255,.035)"},s);
+  tx(s,ox+pw/2,26,lbl[g],{"text-anchor":"middle","font-weight":700,"font-size":21});
+  const gg=el("g",{class:"gridl"},s),ax=el("g",{class:"axis"},s);[.6,.7,.8,.9,1].forEach(v=>{el("line",{x1:X(v),x2:X(v),y1:T-6,y2:T+rowH*6},gg);tx(ax,X(v),T+rowH*6+34,String(Math.round(v*100)),{"text-anchor":"middle"})});
+  M.forEach((m,i)=>{const y=T+rowH*i+rowH/2,r=R[m],ci=r[g+"_ci"],gr=grad(s,`sg${k}${i}`,C1(m),C2(m));
+   const w=el("rect",{x:X(r[g][0]),y:y-5,width:0,height:10,rx:5,fill:gr,opacity:.55},s);
+   runs(m).forEach(rn=>el("circle",{cx:X(rn.sub[g].acc),cy:y+18,r:3.5,fill:"#b9c3dd"},s));
+   const d=el("circle",{cx:X(r[g][0]),cy:y,r:0,fill:gr,stroke:"#0b1020","stroke-width":3},s);
+   anim(w,{x:X(ci[0]),width:X(ci[1])-X(ci[0])},900,200+k*300+i*60);anim(d,{r:12},500,200+k*300+i*60);
+   hov(el("rect",{x:ox,y:y-rowH/2,width:pw,height:rowH,fill:"transparent"},s),`<b>${N[m]} · ${lbl[g]}</b><br>Exactitud ${pc(r[g][0])} ± ${(100*r[g][1]).toFixed(1).replace(".",",")}<br>IC 95 % ${pc(ci[0])} – ${pc(ci[1])}<br>Semillas: ${runs(m).map(x=>pc(x.sub[g].acc)).join(" · ")}`)})});
+ tx(s,W,T+rowH*6+66,"exactitud (%) · ● media de 3 semillas · barra = IC 95 % bootstrap · · cada semilla",{"text-anchor":"end","font-size":15,fill:"#7f8bab"})},
+fecha(){const s=$("#datebars");s.innerHTML="";const F=D.auditoria.clase_por_fecha,ds=Object.keys(F).sort(),W=1408,H=440,B=60,mx=Math.max(...ds.map(d=>F[d].Bad+F[d].Good)),bw=(W-80)/ds.length;
+ const gB=grad(s,"fb","#ff8a3d","#ff5a6a",true),gG=grad(s,"fg","#2de2c8","#2fd47a",true);
+ const ax=el("g",{class:"axis"},s),gg=el("g",{class:"gridl"},s);[0,500,1000,1500,2000].forEach(v=>{const y=H-v/mx*(H-30);el("line",{x1:60,x2:W,y1:y,y2:y},gg);tx(ax,50,y+5,fint(v),{"text-anchor":"end"})});
+ ds.forEach((d,i)=>{const x=70+i*bw,b=F[d].Bad,g=F[d].Good,hb=b/mx*(H-30),hg=g/mx*(H-30),is25=d.startsWith("2025");
+  if(is25&&i===ds.findIndex(z=>z.startsWith("2025")))el("rect",{x:x+2,y:0,width:W-x-2,height:H+8,rx:18,fill:"rgba(255,90,106,.07)",stroke:"rgba(255,90,106,.35)","stroke-dasharray":"6 6"},s);
+  const rb=el("rect",{x:x+8,y:H,width:bw-16,height:0,rx:6,fill:gB},s),rg=el("rect",{x:x+8,y:H,width:bw-16,height:0,rx:6,fill:gG},s);
+  anim(rb,{y:H-hb,height:Math.max(hb-(hg?2:0),0)},900,200+i*90);anim(rg,{y:H-hb-hg,height:hg},900,400+i*90);
+  tx(s,x+bw/2,H+28,d.slice(5).split("-").reverse().join("/"),{"text-anchor":"middle","font-size":16,fill:"#b9c3dd"});
+  hov(el("rect",{x,y:0,width:bw,height:H+30,fill:"transparent"},s),`<b>${d}</b><br>Bad ${fint(b)} · Good ${fint(g)}`)});
+ tx(s,70+bw*3.5,H+56,"2024 · ambas clases por día",{"text-anchor":"middle","font-size":17,"font-weight":700});
+ tx(s,70+bw*9,H+56,"2025 · una clase por día → el modelo puede reconocer la sesión",{"text-anchor":"middle","font-size":17,"font-weight":700,fill:"#ff5a6a"});
+ tx(s,W-90,22,"■ Bad",{"text-anchor":"end","font-size":16,fill:"#ff8a3d"});tx(s,W-10,22,"■ Good",{"text-anchor":"end","font-size":16,fill:"#2de2c8"})},
+gap(){const s=$("#gapchart");s.innerHTML="";const W=1408,L=230,rowH=60,T=10,x0=.86,x1=.99,X=v=>L+(v-x0)/(x1-x0)*(W-L-180);
+ const gg=el("g",{class:"gridl"},s),ax=el("g",{class:"axis"},s);[.86,.9,.94,.98].forEach(v=>{el("line",{x1:X(v),x2:X(v),y1:T,y2:T+rowH*7},gg);tx(ax,X(v),T+rowH*7+28,pc(v,0),{"text-anchor":"middle"})});
+ const rows=[...M.map(m=>({l:N[m],v:R[m].val[0],t:R[m].test[0],m})),{l:"Xception (manuscrito)",v:.913,t:.974,m:"ms"}];
+ rows.forEach((r,i)=>{const y=T+rowH*i+rowH/2,ms=r.m==="ms",g=ms?"#ffd166":C1(r.m);
+  tx(s,L-24,y+8,r.l,{"text-anchor":"end","font-size":ms?19:22,"font-weight":700,style:"font-family:var(--serif)",fill:ms?"#ffd166":"#f3f6ff"});
+  const ln=el("line",{x1:X(r.v),x2:X(r.v),y1:y,y2:y,stroke:g,"stroke-width":6,"stroke-linecap":"round",opacity:.6},s);
+  el("circle",{cx:X(r.v),cy:y,r:11,fill:"#121a33",stroke:g,"stroke-width":4},s);const d=el("circle",{cx:X(r.v),cy:y,r:11,fill:g},s);
+  anim(ln,{x2:X(r.t)},1000,200+i*120);anim(d,{cx:X(r.t)},1000,200+i*120);
+  const lab=tx(s,X(r.t)+24,y+7,`+${(100*(r.t-r.v)).toFixed(1).replace(".",",")} pts`,{"font-size":19,"font-weight":700,opacity:0,fill:ms?"#ffd166":"#b9c3dd"});anim(lab,{opacity:1},400,1100+i*120);
+  hov(el("rect",{x:0,y:y-rowH/2,width:W,height:rowH,fill:"transparent"},s),`<b>${r.l}</b><br>Validación ${pc(r.v)} → test ${pc(r.t)}`)});
+ tx(s,W,T+rowH*7+60,"○ validación  ● test · el +5 uniforme se explica por el robot 2025; antes solo Xception saltaba",{"text-anchor":"end","font-size":15,fill:"#7f8bab"})},
+energia(){const s=$("#co2");s.innerHTML="";const L=190,W=760,mx=2.5,rowH=62,T=50,X=v=>v/mx*(W-L-60);
+ M.forEach((m,i)=>{const y=T+rowH*i,r=R[m],g=grad(s,"cog"+i,C1(m),C2(m));tx(s,L-18,y+22,N[m],{"text-anchor":"end","font-size":20,"font-weight":700,style:"font-family:var(--serif)"});
+  const b=el("rect",{x:L,y,width:0,height:30,rx:9,fill:g},s);anim(b,{width:X(r.co2_ep[0])},1100,250+i*110);
+  const t=tx(s,L+X(r.co2_ep[0])+12,y+22,f(r.co2_ep[0],2),{"font-size":19,"font-weight":700,opacity:0});anim(t,{opacity:1},400,1100+i*110);
+  hov(b,`<b>${N[m]}</b><br>${f(r.co2_ep[0],2)} g CO₂ por época<br>${f(r.kwh[0],3)} kWh por corrida<br>${f(r.ms_img[0],1)} ms por imagen`)})},
+repro(){const s=$("#runs-grid");s.innerHTML="";D.semillas.forEach((sd,j)=>{tx(s,0,48+j*62,"semilla "+sd,{"font-size":16,fill:"#7f8bab"});M.forEach((m,i)=>{const x=110+i*74,y=20+j*62;const c=el("rect",{x,y,width:58,height:44,rx:10,fill:grad(s,`rg${i}${j}`,C1(m),C2(m)),opacity:0},s);anim(c,{opacity:1},300,200+(j*6+i)*70);
+  const k=el("path",{d:`M${x+19} ${y+22} l7 7 l13 -14`,stroke:"#fff","stroke-width":3.5,fill:"none","stroke-linecap":"round",opacity:0},s);anim(k,{opacity:1},300,300+(j*6+i)*70);const rn=runs(m).find(r=>r.seed===sd);hov(c,`<b>${N[m]} · semilla ${sd}</b><br>${rn.epochs} épocas · ${f(rn.min,1)} min<br>test ${pc(rn.test)}${rn.resumed?"<br>reanudada tras un corte, sin pérdida":""}`)})});
+ M.forEach((m,i)=>tx(s,139+i*74,226,({resnet50:"ResNet50",densenet201:"DenseNet",inceptionv3:"Inception",xception:"Xception",yolov8n_cls:"YOLOv8n",yolo11n_cls:"YOLO11n"})[m],{"text-anchor":"middle","font-size":12,fill:"#7f8bab"}))},
+reco(){},refs(){}
+};
+
+/* ---------- matrices ---------- */
+const cmS={m:"densenet201",s:"sum"};
+function heat(t){const st=[[247,251,255],[198,219,239],[107,174,214],[33,113,181],[8,48,107]];const p=Math.min(.999,Math.max(0,t))*(st.length-1),i=Math.floor(p),k=p-i,a=st[i],b=st[i+1];return `rgb(${a.map((v,j)=>Math.round(v+(b[j]-v)*k)).join(",")})`}
+function cmDraw(id,cm){const c=$(id);c.innerHTML="";const lab=["Bad","Good"],add=(cl,h)=>{const d=document.createElement("div");d.className=cl;d.innerHTML=h;c.appendChild(d);return d};
+ add("h","");add("h","Pred. Bad");add("h","Pred. Good");
+ cm.forEach((row,i)=>{add("h",`Real<br><b style="color:#f3f6ff">${lab[i]}</b>`);const tot=row[0]+row[1];row.forEach((v,j)=>{const t=v/tot,d=add("c",`${fint(v)}<small>${pc(t)}</small>`);d.style.background=heat(t*.95+.03);d.style.color=t>.5?"#fff":"#0b1020";
+  hov(d,`Real <b>${lab[i]}</b> → predicha <b>${lab[j]}</b><br>${fint(v)} de ${fint(tot)} (${pc(t)})${i!==j?(i===0?"<br>⚠ pasaría la curación":"<br>imagen buena descartada"):""}`)})});
+ const n=cm.flat().reduce((a,b)=>a+b),acc=(cm[0][0]+cm[1][1])/n;return {acc,rB:cm[0][0]/(cm[0][0]+cm[0][1]),rG:cm[1][1]/(cm[1][0]+cm[1][1]),err:cm[0][1]+cm[1][0],n}}
+function updateCM(){const m=cmS.m,a=cmDraw("#cm-a",D.manuscrito[m].cm),cm=cmS.s==="sum"?R[m].cm_sum:runs(m).find(r=>r.seed===+cmS.s).cm,b=cmDraw("#cm-b",cm);
+ $("#cm-b-n").textContent=cmS.s==="sum"?"suma de 3 semillas · n = 3.354":`semilla ${cmS.s} · n = 1.118`;
+ const side=$("#cm-side");side.innerHTML="";const mk=(l,va,vb)=>{const d=document.createElement("div");d.style.marginBottom="26px";d.innerHTML=`<div style="font-size:16px;color:var(--ink3);margin-bottom:8px">${l}</div>
+  <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px"><span style="width:90px;font-size:14px;color:var(--ink3)">manuscrito</span><span style="flex:1;height:12px;background:rgba(255,255,255,.08);border-radius:6px;overflow:hidden"><i style="display:block;height:100%;width:0;background:#8e99b3;border-radius:6px;transition:width 1s"></i></span><b style="width:70px;text-align:right">${pc(va)}</b></div>
+  <div style="display:flex;align-items:center;gap:10px"><span style="width:90px;font-size:14px;color:var(--ink3)">ahora</span><span style="flex:1;height:12px;background:rgba(255,255,255,.08);border-radius:6px;overflow:hidden"><i style="display:block;height:100%;width:0;background:var(--g-hero);border-radius:6px;transition:width 1s .2s"></i></span><b style="width:70px;text-align:right">${pc(vb)}</b></div>`;side.appendChild(d);const is=d.querySelectorAll("i");later(()=>{is[0].style.width=100*va+"%";is[1].style.width=100*vb+"%"},60)};
+ mk("Exactitud",a.acc,b.acc);mk("Recall Bad",a.rB,b.rB);mk("Recall Good",a.rG,b.rG);
+ $("#cm-title").textContent=m==="inceptionv3"?"InceptionV3 deja de colapsar.":m==="xception"?"Xception: el 97,4 % no se reprodujo.":`${N[m]}: de ${pc(a.acc,0)} a ${pc(b.acc,0)} de exactitud.`}
+chips("#cm-models",M.map(m=>[m,N[m]]),v=>{cmS.m=v;updateCM()},cmS.m);
+chips("#cm-seeds",[["sum","Σ 3 semillas"],...D.semillas.map(s=>[String(s),String(s)])],v=>{cmS.s=v;updateCM()},"sum");
+
+/* ---------- curvas ---------- */
+const cv={m:"resnet50",s:42,k:"acc"};
+function drawCurves(){const s=$("#curves");s.innerHTML="";const W=1408,H=440,L=80,Rr=30,T=20,B=50,run=runs(cv.m).find(r=>r.seed===cv.s),h=run.hist,acc=cv.k==="acc",k1=acc?"tr":"trl",k2=acc?"va":"val";
+ const vals=h.flatMap(p=>[p[k1],p[k2]]).filter(v=>v!=null),em=Math.max(...runs(cv.m).map(r=>r.hist.length),6);let lo=Math.min(...vals),hi=Math.max(...vals);const pad=(hi-lo)*.15||.02;lo=Math.max(0,lo-pad);hi=acc?Math.min(1,hi+pad):hi+pad;
+ const X=e=>L+(e-1)/(em-1)*(W-L-Rr),Y=v=>T+(1-(v-lo)/(hi-lo))*(H-T-B),c1=C1(cv.m),c2=C2(cv.m),g=grad(s,"cvg",c1,c2);
+ const gg=el("g",{class:"gridl"},s),ax=el("g",{class:"axis"},s);for(let i=0;i<=5;i++){const v=lo+(hi-lo)*i/5;el("line",{x1:L,x2:W-Rr,y1:Y(v),y2:Y(v)},gg);tx(ax,L-12,Y(v)+5,acc?pc(v,0):f(v,2),{"text-anchor":"end"})}
+ for(let e=1;e<=em;e++)tx(ax,X(e),H-B+28,e,{"text-anchor":"middle"});tx(ax,(W+L)/2,H+2,"época",{"text-anchor":"middle"});
+ const be=run.best_epoch;el("rect",{x:X(be)-22,y:T,width:44,height:H-T-B,rx:12,fill:"rgba(255,209,102,.08)"},s);tx(s,X(be),T-4,"★ checkpoint",{"text-anchor":"middle","font-size":15,fill:"#ffd166"});
+ const va=h.filter(p=>p[k2]!=null);const area=el("path",{d:`M${X(va[0].ep)},${H-B}`+va.map(q=>`L${X(q.ep)},${Y(q[k2])}`).join("")+`L${X(va[va.length-1].ep)},${H-B}Z`,fill:grad(s,"cva",c1+"55",c1+"00",true),opacity:0},s);anim(area,{opacity:1},900,500);
+ const path=(k,dash,stroke)=>{const pts=h.filter(p=>p[k]!=null);if(!pts.length)return;const p=el("path",{d:pts.map((q,i)=>(i?"L":"M")+X(q.ep)+","+Y(q[k])).join(""),fill:"none",stroke,"stroke-width":3.5,"stroke-linejoin":"round","stroke-linecap":"round"},s);
+  const len=p.getTotalLength();p.style.strokeDasharray=dash?"":len;p.style.strokeDashoffset=dash?0:len;if(dash)p.setAttribute("stroke-dasharray","9 7");else later(()=>{p.style.transition="stroke-dashoffset 1.4s ease";p.style.strokeDashoffset=0},40);
+  pts.forEach((q,i)=>{const c=el("circle",{cx:X(q.ep),cy:Y(q[k]),r:0,fill:dash?"#121a33":stroke,stroke,"stroke-width":3},s);anim(c,{r:6},300,200+i*90)})};
+ path(k1,true,"#b9c3dd");path(k2,false,g);
+ const cr=el("line",{y1:T,y2:H-B,stroke:"#f3f6ff","stroke-width":1,opacity:0},s),hit=el("rect",{x:L,y:T,width:W-L-Rr,height:H-T-B,fill:"transparent"},s);
+ hit.addEventListener("mousemove",ev=>{const pt=s.createSVGPoint();pt.x=ev.clientX;pt.y=ev.clientY;const p=pt.matrixTransform(s.getScreenCTM().inverse()),e=Math.round(1+(p.x-L)/(W-L-Rr)*(em-1)),q=h.find(r=>r.ep===e);if(!q){tip.style.opacity=0;cr.setAttribute("opacity",0);return}
+  cr.setAttribute("x1",X(e));cr.setAttribute("x2",X(e));cr.setAttribute("opacity",.4);const F=v=>v==null?"—":(acc?pc(v):f(v,3));tipOn(ev,`<b>${N[cv.m]} · semilla ${cv.s} · época ${e}</b><br>${q[k1]!=null?"Entrenamiento "+F(q[k1])+"<br>":""}Validación ${F(q[k2])}${e===be?"<br>★ checkpoint elegido":""}`)});
+ hit.addEventListener("mouseleave",()=>{tip.style.opacity=0;cr.setAttribute("opacity",0)});
+ const yNo=isY(cv.m)&&acc;tx(s,W-Rr,T+18,(yNo?"":"- - entrenamiento   ")+"── validación"+(isY(cv.m)?" (top-1)":""),{"text-anchor":"end","font-size":16,fill:"#b9c3dd"});
+ $("#cv-note").textContent=`${run.epochs} épocas · val máx. ${pc(run.val)} · test ${pc(run.test)}`+(yNo?" · Ultralytics no registra accuracy de entrenamiento":"")}
+chips("#cv-models",M.map(m=>[m,N[m]]),v=>{cv.m=v;drawCurves()},cv.m);
+chips("#cv-seeds",D.semillas.map(s=>[s,"semilla "+s]),v=>{cv.s=v;drawCurves()},cv.s);
+chips("#cv-metric",[["acc","Accuracy"],["loss","Loss"]],v=>{cv.k=v;drawCurves()},"acc");
+
+/* ---------- navegación ---------- */
+const slides=[...document.querySelectorAll(".slide")];let cur=-1,lock=0;
+slides.forEach((s,i)=>{const d=document.createElement("i");d.title=i+1;d.onclick=()=>go(i);$("#dots").appendChild(d)});
+function go(i){i=Math.max(0,Math.min(slides.length-1,i));if(i===cur)return;const dir=i>cur;slides.forEach((s,j)=>{s.classList.toggle("active",j===i);s.classList.toggle("left",j<i)});cur=i;tip.style.opacity=0;
+ const s=slides[i];(build[s.dataset.k]||(()=>{}))();counters(s);
+ document.querySelectorAll("#dots i").forEach((d,j)=>d.classList.toggle("on",j===i));$("#prog").style.width=(100*(i+1)/slides.length)+"%";$("#count").textContent=`${i+1} / ${slides.length}`;history.replaceState(null,"","#"+(i+1))}
+addEventListener("keydown",e=>{if(["ArrowRight","ArrowDown","PageDown"," "].includes(e.key)){e.preventDefault();go(cur+1)}else if(["ArrowLeft","ArrowUp","PageUp"].includes(e.key)){e.preventDefault();go(cur-1)}else if(e.key==="Home")go(0);else if(e.key==="End")go(slides.length-1);else if(e.key==="f"||e.key==="F")fs()});
+addEventListener("wheel",e=>{if(Date.now()<lock)return;if(Math.abs(e.deltaY)<20)return;lock=Date.now()+900;go(cur+(e.deltaY>0?1:-1))},{passive:true});
+let tx0=null;addEventListener("touchstart",e=>tx0=e.touches[0].clientX);addEventListener("touchend",e=>{if(tx0==null)return;const d=e.changedTouches[0].clientX-tx0;if(Math.abs(d)>50)go(cur+(d<0?1:-1));tx0=null});
+$("#prev").onclick=()=>go(cur-1);$("#next").onclick=()=>go(cur+1);
+function fs(){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}$("#fs").onclick=fs;
+go(Math.max(0,(parseInt(location.hash.slice(1))||1)-1));
+</script>
+</body>
+</html>
