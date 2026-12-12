@@ -93,6 +93,23 @@ def analizar(corr, mask, B):
             mc.append({"seed": s, "a": f[0], "b": f[1], "a_ok_b_mal": f[2], "a_mal_b_ok": f[3],
                        "p": f[4], "p_holm": float(q)})
 
+    # McNemar entre modelos para elegir el mejor:
+    #  "voto": predicción de consenso de las 3 semillas (mayoría por imagen; n = imágenes)
+    #  "agrupado": las 3 semillas apiladas (n = 3 x imágenes)
+    def mc_tabla(vec):
+        filas = [(a, b, *mcnemar(vec[a], vec[b])) for a, b in pares]
+        out = []
+        for f, q in zip(filas, holm([f[4] for f in filas])):
+            n = f[2] + f[3]
+            chi = (abs(f[2] - f[3]) - 1) ** 2 / n if n else 0.0
+            out.append({"a": f[0], "b": f[1], "a_ok_b_mal": f[2], "a_mal_b_ok": f[3], "chi2_cc": float(chi),
+                        "p": f[4], "p_holm": float(q)})
+        return out
+    voto = {m: (np.sum([corr[m][s][mask] for s in SEMILLAS], 0) >= 2).astype(int) for m in MODELOS}
+    agr = {m: np.concatenate([corr[m][s][mask] for s in SEMILLAS]) for m in MODELOS}
+    mc_modelos = {"voto": {"acc": {m: float(voto[m].mean()) for m in MODELOS}, "pares": mc_tabla(voto)},
+                  "agrupado": {"acc": {m: float(agr[m].mean()) for m in MODELOS}, "pares": mc_tabla(agr)}}
+
     # Friedman + Nemenyi (bloques = imágenes; valor = exactitud media en 3 semillas)
     X = np.column_stack([media[m] for m in MODELOS])
     N, k = X.shape
@@ -128,7 +145,7 @@ def analizar(corr, mask, B):
 
     return {"n": int(N), "k": k,
             "acc_media": {m: float(media[m].mean()) for m in MODELOS},
-            "mcnemar": mc,
+            "mcnemar": mc, "mcnemar_modelos": mc_modelos,
             "friedman": {"chi2": float(fr.statistic), "p": float(fr.pvalue),
                          "rangos": {m: float(r) for m, r in zip(MODELOS, rangos)}, "cd": float(cd)},
             "nemenyi": nem, "wilcoxon": wl, "bootstrap": bs}
@@ -153,6 +170,8 @@ def main():
     pd.DataFrame(g["mcnemar"]).to_csv(dst / "mcnemar_por_semilla_global.csv", index=False)
     pd.DataFrame(g["wilcoxon"]).to_csv(dst / "wilcoxon_global.csv", index=False)
     pd.DataFrame(g["nemenyi"]).to_csv(dst / "nemenyi_global.csv", index=False)
+    for k in ("voto", "agrupado"):
+        pd.DataFrame(g["mcnemar_modelos"][k]["pares"]).to_csv(dst / f"mcnemar_modelos_{k}_global.csv", index=False)
     for nombre, r in out.items():
         if nombre == "nota":
             continue

@@ -297,6 +297,15 @@ svg text:not([fill]){fill:var(--ink)}
   <div class="a" style="--d:3;position:absolute;left:900px;top:280px;width:604px"><p style="font-family:var(--serif);font-size:24px;font-weight:700;margin-bottom:6px">McNemar · semillas con p &lt; 0,05</p><svg id="mcn" width="604" height="500" viewBox="0 0 604 500"></svg></div>
 </section>
 
+<!-- McNemar: cuál es el mejor -->
+<section class="slide" data-k="mcbest">
+  <p class="kick a" style="--d:0">Prueba de McNemar entre cada par de modelos · test n = 1.118 · corrección de Holm</p>
+  <h2 class="a" style="--d:1" id="mcb-title">¿Cuál es el mejor modelo?</h2>
+  <div class="a" style="--d:2;position:absolute;left:96px;top:250px;display:flex;gap:14px;align-items:center"><div class="chips" id="mcb-mode"></div><span id="mcb-mode-note" style="color:var(--ink3);font-size:15px"></span></div>
+  <svg id="mcb-mat" class="a" style="--d:3;position:absolute;left:96px;top:310px" width="860" height="520" viewBox="0 0 860 520"></svg>
+  <div id="mcb-rank" class="a" style="--d:4;position:absolute;left:1000px;right:96px;top:318px"></div>
+</section>
+
 <!-- 15 · Energía -->
 <section class="slide" data-k="energia">
   <p class="kick a" style="--d:0">Costo computacional · CodeCarbon</p>
@@ -627,8 +636,36 @@ nemenyi(){const s=$("#cd");s.innerHTML="";const F=D.estadistica.global.friedman,
 figuras(){drawFig()}
 });
 
+
+/* ---------- McNemar: cuál es el mejor ---------- */
+let mcMode="voto";
+const MCNOTE={voto:"Consenso de las 3 semillas (mayoría por imagen): una predicción por imagen, n = 1.118.",agrupado:"Las 3 semillas apiladas: n = 3.354 pares (más potencia; imágenes repetidas)."};
+function mcRes(){const T=D.estadistica.global.mcnemar_modelos[mcMode],P=T.pares,acc=T.acc;
+ const get=(a,b)=>{const r=P.find(x=>x.a===a&&x.b===b);if(r)return{w:r.a_ok_b_mal,l:r.a_mal_b_ok,p:r.p,ph:r.p_holm};const q=P.find(x=>x.a===b&&x.b===a);return{w:q.a_mal_b_ok,l:q.a_ok_b_mal,p:q.p,ph:q.p_holm}};
+ const sc=M.map(m=>{let wH=0,wR=0,lH=0,lR=0,net=0;M.forEach(o=>{if(o===m)return;const g=get(m,o);net+=g.w-g.l;if(g.w>g.l){if(g.p<.05)wR++;if(g.ph<.05)wH++}else if(g.w<g.l){if(g.p<.05)lR++;if(g.ph<.05)lH++}});return{m,acc:acc[m],wH,wR,lH,lR,net}}).sort((a,b)=>b.acc-a.acc||b.net-a.net);
+ return{get,sc,acc}}
+build.mcbest=function(){const {get,sc}=mcRes();$("#mcb-mode-note").textContent=MCNOTE[mcMode];
+ const s=$("#mcb-mat");s.innerHTML="";const cs=72,ox=150,oy=30;
+ M.forEach((m,i)=>{tx(s,ox-12,oy+i*cs+cs/2+6,N[m].replace("-cls",""),{"text-anchor":"end","font-size":17,"font-weight":700,style:"font-family:var(--serif)"});tx(s,ox+i*cs+cs/2,oy-12,N[m].replace("-cls","").replace("DenseNet201","DenseNet").replace("InceptionV3","Inception"),{"text-anchor":"middle","font-size":14})});
+ M.forEach((a,i)=>M.forEach((b,j)=>{const x=ox+j*cs+3,y=oy+i*cs+3,w=cs-6;if(i===j){el("rect",{x,y,width:w,height:w,rx:12,fill:"rgba(255,255,255,.04)"},s);tx(s,x+w/2,y+w/2+6,"—",{"text-anchor":"middle",fill:"#7f8bab"});return}
+  const g=get(a,b),better=g.w>g.l,fill=g.ph<.05?(better?"#2fd47a":"#ff5a6a"):g.p<.05?(better?"rgba(47,212,122,.45)":"rgba(255,90,106,.45)"):"rgba(255,255,255,.07)";
+  const r=el("rect",{x,y,width:w,height:w,rx:12,fill,opacity:0},s);anim(r,{opacity:1},350,80+(i*6+j)*25);
+  const dark=g.ph<.05;tx(s,x+w/2,y+30,`${g.w}–${g.l}`,{"text-anchor":"middle","font-size":18,"font-weight":700,fill:dark?"#0b1020":"#f3f6ff"});
+  tx(s,x+w/2,y+50,g.ph<.001?"p<0,001":"p="+f(g.ph,3).replace(/0+$/,"").replace(/,$/,""),{"text-anchor":"middle","font-size":12,fill:dark?"#0b1020":"#b9c3dd"});
+  hov(r,`<b>${N[a]}</b> vs <b>${N[b]}</b><br>Solo ${N[a]} acierta: ${g.w}<br>Solo ${N[b]} acierta: ${g.l}<br>p = ${pf(g.p)} · p Holm = ${pf(g.ph)}<br>${g.ph<.05?(better?"✔ "+N[a]+" es significativamente mejor":"✘ "+N[a]+" es significativamente peor"):g.p<.05?"significativo solo sin corregir":"sin diferencia significativa"}`)}));
+ tx(s,ox,oy+6*cs+30,"Celda = fila vs columna: imágenes que solo acierta la fila – solo la columna · p corregido por Holm",{"font-size":14,fill:"#7f8bab"});
+ tx(s,ox,oy+6*cs+52,"■ verde/rojo fuerte: significativo tras Holm · tenue: p < 0,05 sin corregir · gris: sin diferencia",{"font-size":14,fill:"#7f8bab"});
+ const R2=$("#mcb-rank");R2.innerHTML=`<p style="font-family:var(--serif);font-size:24px;font-weight:700;margin-bottom:12px">Ranking</p>`;
+ sc.forEach((r,k)=>{const d=document.createElement("div");d.className="card";d.style.cssText=`padding:7px 16px;margin-bottom:7px;border-radius:16px;display:flex;align-items:center;gap:14px;${k===0?"border-color:rgba(255,209,102,.6)":""}`;
+  d.innerHTML=`<div style="font-family:var(--serif);font-weight:700;font-size:26px;width:30px;color:${k===0?"#ffd166":"var(--ink3)"}">${k+1}</div><div style="flex:1"><div style="font-family:var(--serif);font-weight:700;font-size:20px">${N[r.m]}</div><div style="font-size:14px;color:var(--ink3)">exactitud ${pc(r.acc)} · balance ${r.net>0?"+":""}${r.net}</div></div><div style="text-align:right;font-size:14px;color:var(--ink3)">gana<br><b style="font-size:20px;color:${r.wH?"#2fd47a":"var(--ink)"}">${r.wH}</b> <span>(${r.wR})</span></div>`;
+  hov(d,`<b>${N[r.m]}</b><br>Gana tras Holm: ${r.wH} · sin corregir: ${r.wR}<br>Pierde tras Holm: ${r.lH} · sin corregir: ${r.lR}<br>Balance de aciertos exclusivos: ${r.net>0?"+":""}${r.net}`);R2.appendChild(d)});
+ R2.insertAdjacentHTML("beforeend",`<p style="font-size:14px;color:var(--ink3);margin-top:6px">gana = pares en que es significativamente mejor tras Holm (sin corregir)</p>`);
+ const top=sc[0],anyH=sc.some(r=>r.wH>0);const winners=sc.filter(r=>r.wH>0).map(r=>N[r.m]);
+ $("#mcb-title").innerHTML=anyH?`${winners.join(" y ")} supera${winners.length>1?"n":""} a un YOLO; entre CNN no hay ganador.`:`${N[top.m]} acierta más, pero ningún par difiere tras Holm.`};
+chips("#mcb-mode",[["voto","Voto de 3 semillas"],["agrupado","3 semillas agrupadas"]],v=>{mcMode=v;build.mcbest()},mcMode);
+
 /* ---------- figuras para el artículo (fondo blanco, inglés) ---------- */
-const FIGS=[["acc","Test accuracy"],["cm","Confusion matrices"],["phone","Phone subset"],["src","Accuracy by source"],["boot","Paired bootstrap"],["cd","Nemenyi CD"],["runs","18 runs (Suppl.)"]];
+const FIGS=[["acc","Accuracy"],["cm","Matrices"],["phone","Phone"],["src","By source"],["boot","Bootstrap"],["cd","Nemenyi"],["mcn","McNemar"],["runs","18 runs"]];
 let figK=new URLSearchParams(location.search).get("fig")||"acc";
 const TNR="font-family:'Times New Roman',Times,serif";
 function ptx(p,x,y,s,a={}){return tx(p,x,y,s,Object.assign({fill:"#000",style:TNR},a))}
@@ -680,6 +717,16 @@ function figSVG(k){const s=el("svg",{xmlns:NS,viewBox:"0 0 1200 780",width:1200,
   const mn=Math.min(...Object.values(rk)),mx=Math.max(...Object.values(rk));el("line",{x1:X(mn)-6,x2:X(mx)+6,y1:y0+26,y2:y0+26,stroke:"#000","stroke-width":5},s);
   ptx(s,600,y0+330,"Average rank (1 = best)",{"text-anchor":"middle","font-size":17,"font-weight":700});
   ptx(s,600,y0+370,`Friedman χ²(5) = ${ff(F.chi2,2)}, p = ${ff(F.p,3)}; N = ${fint(D.estadistica.global.n)} test images (accuracy averaged over 3 seeds). The thick bar joins models that do not differ.`,{"text-anchor":"middle","font-size":15,fill:"#444"})}
+
+ else if(k==="mcn"){const {get,sc}=mcRes(),cs=92,ox=250,oy=110;ptx(s,600,34,"Pairwise McNemar tests between classifiers (Holm-corrected)",{"text-anchor":"middle","font-size":22,"font-weight":700});
+  ptx(s,600,60,mcMode==="voto"?"Majority vote of 3 seeds per image (n = 1,118 paired predictions)":"Three seeds pooled (n = 3,354 paired predictions)",{"text-anchor":"middle","font-size":16,fill:"#444"});
+  M.forEach((m,i)=>{ptx(s,ox-12,oy+i*cs+cs/2+6,N[m],{"text-anchor":"end","font-size":16});ptx(s,ox+i*cs+cs/2,oy-12,N[m],{"text-anchor":"middle","font-size":13})});
+  M.forEach((a,i)=>M.forEach((b,j)=>{const x=ox+j*cs,y=oy+i*cs;if(i===j){el("rect",{x,y,width:cs,height:cs,fill:"#f2f2f2",stroke:"#999"},s);return}
+   const g=get(a,b),better=g.w>g.l,fill=g.ph<.05?(better?"#41ab5d":"#ef3b2c"):g.p<.05?(better?"#c7e9c0":"#fcbba1"):"#fff";el("rect",{x,y,width:cs,height:cs,fill,stroke:"#999"},s);
+   ptx(s,x+cs/2,y+38,`${g.w}–${g.l}`,{"text-anchor":"middle","font-size":18,"font-weight":700});ptx(s,x+cs/2,y+62,g.ph<.001?"p < 0.001":"p = "+ff(g.ph,3),{"text-anchor":"middle","font-size":13})}));
+  ptx(s,ox+cs*3,oy+cs*6+34,"Cell (row vs column): images correct only by the row model – only by the column model; p-values Holm-adjusted (15 comparisons).",{"text-anchor":"middle","font-size":14,fill:"#444"});
+  ptx(s,ox+cs*3,oy+cs*6+56,"Dark green/red: significant after Holm; light: p < 0.05 uncorrected; white: not significant.",{"text-anchor":"middle","font-size":14,fill:"#444"});
+  const rx=ox+cs*6+40,rk=sc.map(r=>r.m);ptx(s,rx,oy-12,"Accuracy (rank)",{"font-size":15,"font-weight":700});M.forEach((m,k)=>ptx(s,rx,oy+k*cs+cs/2+6,`${ff(sc.find(r=>r.m===m).acc,3)} (${rk.indexOf(m)+1})`,{"font-size":15}))}
  else if(k==="runs"){s.setAttribute("viewBox","0 0 1200 780");ptx(s,600,30,"Confusion matrices of all 18 runs (6 models × 3 seeds)",{"text-anchor":"middle","font-size":22,"font-weight":700});
   const cw=1080/6,sz=150;M.forEach((m,i)=>{ptx(s,110+i*cw+cw/2,64,N[m],{"text-anchor":"middle","font-size":17,"font-weight":700});
    D.semillas.forEach((sd,j)=>{const rn=runs(m).find(r=>r.seed===sd),x=110+i*cw+(cw-sz)/2,y=80+j*(sz+40);if(i===0)ptx(s,96,y+sz/2+5,`Seed ${sd}`,{"text-anchor":"end","font-size":16});

@@ -204,6 +204,27 @@ Los 6 modelos se evaluaron sobre las mismas 1.118 imágenes, así que las prueba
 | Wilcoxon | — | 1 de 15 tras Holm: Xception > YOLO11n-cls (p = 0,023) |
 | Bootstrap pareado | 5 de 15 IC 95 % sin el 0 (sin corregir) | 0 de 15 tras Holm |
 
+**McNemar entre cada par de modelos (¿cuál es el mejor?)**
+
+Se usaron dos variantes:
+- **Voto de 3 semillas:** la predicción de cada modelo es la mayoría por imagen; n = 1.118.
+- **3 semillas agrupadas:** n = 3.354 pares.
+
+| Modelo | Exactitud (voto) | Pares que gana tras Holm (voto) | Pares que gana tras Holm (agrupado) |
+|---|---:|---:|---:|
+| ResNet50 | 0,962 | 0 (2 sin corregir: frente a YOLOv8n y YOLO11n) | 0 |
+| DenseNet201 | 0,959 | 0 | 0 |
+| Xception | 0,959 | 0 | **1: frente a YOLO11n-cls (118 vs 73; p Holm = 0,021)** |
+| InceptionV3 | 0,955 | 0 | 0 |
+| YOLO11n-cls | 0,946 | 0 | 0 |
+| YOLOv8n-cls | 0,945 | 0 | 0 |
+
+**Conclusión de McNemar:**
+- Con el voto de las 3 semillas, ResNet50 es el que más acierta (96,2 %), pero ningún par difiere tras la corrección de Holm. El caso más cercano es ResNet50 frente a YOLO11n-cls (29 vs 11; p Holm = 0,096).
+- Con las semillas agrupadas, solo Xception supera significativamente a YOLO11n-cls.
+- **No hay un «mejor modelo» estadísticamente.** Las cuatro CNN son equivalentes, y la ventaja sobre los YOLO es pequeña (~1 punto).
+- Tablas: `results/estadistica/mcnemar_modelos_voto_global.csv` y `mcnemar_modelos_agrupado_global.csv`.
+
 **Diferencias de exactitud por bootstrap** (puntos; IC 95 %):
 - CNN − YOLO: entre +0,8 y +1,3 puntos. Por ejemplo, Xception − YOLO11n-cls: +1,34 [0,39; 2,33], p de Holm = 0,096.
 - Entre CNN: entre −0,4 y +0,2 puntos.
