@@ -83,19 +83,22 @@ def construir():
             d[g] = media_de([c["sub"][g]["acc"] for c in rs])
             d[g + "_ci"] = [st.mean(c["sub"][g]["ci"][0] for c in rs), st.mean(c["sub"][g]["ci"][1] for c in rs)]
         d["cm_sum"] = [[sum(c["cm"][i][j] for c in rs) for j in range(2)] for i in range(2)]
+        for g in SUBGRUPOS:
+            d["cm_" + g] = [[sum(c["sub"][g]["cm"][i][j] for c in rs) for j in range(2)] for i in range(2)]
         d["cv_test"] = 100 * d["test"][1] / d["test"][0]
         resumen[m] = d
 
     auditoria = json.loads((RES / "audit" / "summary.json").read_text(encoding="utf-8"))
     particion = json.loads((RES / "audit" / "reporte_particion_por_grupos.json").read_text(encoding="utf-8"))
+    est = RES / "estadistica" / "estadistica_stage1.json"
+    estadistica = json.loads(est.read_text(encoding="utf-8")) if est.exists() else None
     return {
+        "estadistica": estadistica,
         "modelos": MODELOS, "nombres": NOMBRES, "semillas": SEMILLAS, "subgrupos": SUBGRUPOS,
         "manuscrito": MANUSCRITO, "corridas": corridas, "resumen": resumen,
         "auditoria": {"imagenes": auditoria["images"],
                       "duplicados_exactos": auditoria["exact_duplicate_groups_across_splits"],
                       "casi_duplicados": auditoria["near_duplicate_pairs_across_splits"],
-                      "fuga_antes": particion.get("fuga_robot_antes"),
-                      "fuga_despues": particion.get("fuga_robot_despues"),
                       "grupos_robot": particion.get("grupos_robot"),
                       "clase_por_fecha": particion.get("clase_por_fecha_robot"),
                       "bin_minutes": particion.get("bin_minutes")},
