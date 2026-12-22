@@ -49,3 +49,9 @@
 - 2026-12-11 08:21:06 — Supervisor iniciado: 3/18 corridas terminadas.
 - 2026-12-11 08:29:00 — Supervisor iniciado: 3/18 corridas terminadas.
 - 2026-12-11 18:34:36 — Corrida principal completa (18/18). Tablas en results/.
+
+## 21-dic-2026 — Figura 4 de la Etapa 3
+- Las matrices de la Figura 4 del manuscrito no coincidían con `etapa3.json` ni con la Tabla S6
+  (p. ej., SVM 0,450 en la figura frente a 0,508 en la tabla). Se rehízo la figura desde
+  `results/etapa3/etapa3.json` con la columna de lesiones no detectadas y sin textos superpuestos.
+  Detalle en `docs/figura4_etapa3.md`. Script: `scripts/figura4_etapa3.py`.
